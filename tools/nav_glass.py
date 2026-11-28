@@ -30,6 +30,10 @@ for p in sorted(ROOT.glob('*.html')) + sorted((ROOT / 'blog').glob('*.html')):
     if SCRIPT not in h:
         assert h.count('</body>') == 1, p
         h = h.replace('</body>', SCRIPT + '\n</body>', 1)
+    # 28/11/2026 : la capsule (classe lg, posée de toute façon par nav-glass.js) est écrite dès le HTML,
+    # sinon l'en-tête change de forme au chargement et toute la page saute de 12 px.
+    if '<header id="hd">' in h:
+        h = h.replace('<header id="hd">', '<header id="hd" class="lg">', 1)
     if h != before:
         p.write_text(h, encoding='utf-8')
         n += 1
