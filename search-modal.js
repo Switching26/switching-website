@@ -105,7 +105,7 @@
     { t: "PowerPoint Complet", c: "bureau", k: "powerpoint pr\u00e9sentations slides diaporama bureautique", i: I.monitor },
     { t: "Outlook Complet", c: "bureau", k: "outlook messagerie calendrier email mail bureautique", i: I.mail },
     { t: "Pack Office Complet", c: "bureau", k: "pack office excel word powerpoint microsoft bureautique", i: I.grid },
-    { t: "Power BI", c: "bureau", k: "power bi donn\u00e9es dashboard tableaux de bord analyse data visualisation bureautique", i: I.barchart },
+    { t: "Power BI", u: "/formation-power-bi", c: "bureau", k: "power bi donn\u00e9es dashboard tableaux de bord analyse data visualisation bureautique", i: I.barchart },
     { t: "Les Outils Collaboratifs Google", c: "bureau", k: "google docs sheets slides drive meet collaboratif bureautique", i: I.cloud },
     { t: "Microsoft 365", c: "bureau", k: "microsoft 365 teams sharepoint onedrive planner collaboratif bureautique", i: I.window },
 
