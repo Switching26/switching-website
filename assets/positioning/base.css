@@ -7,7 +7,7 @@
 --r:16px;--rs:12px;--rf:100px;
 --sh:0 1px 2px rgba(15,23,42,.04),0 24px 48px -36px rgba(15,23,42,.32);
 --e:cubic-bezier(.16,1,.3,1);
---f:'Almarai',system-ui,-apple-system,sans-serif;
+--f:'Almarai','Almarai Arial','Almarai Roboto',system-ui,-apple-system,sans-serif;
 --h:'Poppins',system-ui,-apple-system,sans-serif;
 --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
@@ -139,7 +139,7 @@ header .w{padding:0}
 }
 
 /* ---------- retour + pied de page court (02/10/2026) ---------- */
-.bc-back{display:inline-flex;align-items:center;gap:8px;margin:12px 0 0;font:600 13.5px/1 Poppins,sans-serif;color:#0F172A;text-decoration:none;padding:10px 14px 10px 11px;border-radius:999px;background:#fff;border:1px solid rgba(15,23,42,.1)}
+.bc-back{display:inline-flex;align-items:center;gap:8px;margin:12px 0 0;font:600 13.5px/1 'Poppins','Poppins Arial','Poppins Roboto',sans-serif;color:#0F172A;text-decoration:none;padding:10px 14px 10px 11px;border-radius:999px;background:#fff;border:1px solid rgba(15,23,42,.1)}
 .bc-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bc-back:hover{border-color:rgba(15,23,42,.22)}
 footer.ft-compact{padding:28px 0 24px}
