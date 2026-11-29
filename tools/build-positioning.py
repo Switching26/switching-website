@@ -94,7 +94,7 @@ for config in TESTS:
     (ROOT / filename).write_text(doc)
 
 title = 'Cas pratique SILAE — les contrôles avant de valider une paie'
-desc = 'Un cas pédagogique fictif en quatre décisions : absence à qualifier, pièces à vérifier, doublon à éviter et contrôle avant validation. Gratuit et sans inscription.'
+desc = 'Cas pédagogique fictif en quatre décisions : absence à qualifier, pièces à vérifier, doublon à éviter, contrôle avant validation. Gratuit, sans inscription.'
 silae = head(title, desc, 'demonstration-silae.html', '<link rel="stylesheet" href="/assets/positioning/silae.css">')
 silae += header('Cas pratique SILAE') + (SRC / 'silae-body.tpl').read_text() + footer()
 silae += '<script src="/assets/positioning/silae.js" defer></script></body></html>\n'

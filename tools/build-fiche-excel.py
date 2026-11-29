@@ -17,8 +17,8 @@ PAGE = 'fiche-raccourcis-excel.html'
 PDF = '/documents/fiche-20-raccourcis-excel.pdf'
 IMG = '/images/fiche-raccourcis-excel.webp'
 TITLE = '20 raccourcis Excel : la fiche PDF offerte'
-DESC = ("Une fiche d'une page à garder près du clavier : 20 raccourcis Excel pour se déplacer, "
-        "saisir, calculer et mettre en forme plus vite. Excel en français sur PC Windows, téléchargement direct.")
+DESC = ("Fiche d'une page à garder près du clavier : 20 raccourcis Excel pour se déplacer, saisir, "
+        "calculer et mettre en forme. Excel sur PC, téléchargement direct.")
 ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'
 esc = html.escape
@@ -168,7 +168,7 @@ HUB = '<link rel="stylesheet" href="/assets/positioning/hub.css">'
 assert page.count(HUB) == 1
 page = page.replace(HUB, HUB + CSS)
 page = sub1(r'<nav class="bc" aria-label="Fil d\'Ariane">.*?</nav>',
-            '<nav class="bc" aria-label="Fil d\'Ariane"><a href="/index.html">Accueil</a><span class="bc-sep" aria-hidden="true">/</span>'
+            '<nav class="bc" aria-label="Fil d\'Ariane"><a href="/">Accueil</a><span class="bc-sep" aria-hidden="true">/</span>'
             '<a href="/formation-excel-cpf.html">Formation Excel</a><span class="bc-sep" aria-hidden="true">/</span>'
             '<span class="bc-current" aria-current="page">Fiche raccourcis</span></nav>', page)
 page = sub1(r'<main id="top">.*?</main>', MAIN, page)
