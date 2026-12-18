@@ -14,8 +14,8 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://www.switching-formation.fr'
 PAGE = 'fiche-raccourcis-excel.html'
-PDF = '/documents/fiche-20-raccourcis-excel.pdf'
-IMG = '/images/fiche-raccourcis-excel.webp'
+PDF = '/documents/fiche-20-raccourcis-excel.pdf?v=2'  # ?v= : à monter à chaque nouveau PDF (cache Cloudflare 1 h)
+IMG = '/images/fiche-raccourcis-excel.webp?v=2'
 TITLE = '20 raccourcis Excel : la fiche PDF offerte'
 DESC = ("Fiche d'une page à garder près du clavier : 20 raccourcis Excel pour se déplacer, saisir, "
         "calculer et mettre en forme. Excel sur PC, téléchargement direct.")
@@ -155,7 +155,7 @@ def sub1(pattern, value, text):
 url = f'{SITE}/{PAGE}'
 ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': TITLE, 'description': DESC,
       'url': url, 'inLanguage': 'fr',
-      'publisher': {'@type': 'Organization', 'name': 'Switching Formation', 'url': SITE}}
+      'publisher': {'@type': 'Organization', '@id': SITE + '/#organization', 'name': 'Switching Formation', 'url': SITE}}
 page = src
 page = sub1(r'<title>.*?</title>', f'<title>{esc(TITLE + " | Switching Formation" if len(TITLE) + 22 <= 60 else TITLE)}</title>', page)
 page = sub1(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(DESC, quote=True)}">', page)
