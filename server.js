@@ -103,7 +103,7 @@ INFORMATIONS SUR LE CENTRE :
 - Présentiel : possible mais sur-mesure uniquement — toujours le mentionner si on pose la question sur les formats disponibles, en précisant que ce n'est pas d'office et qu'un conseiller établit un devis personnalisé. Pour les entreprises : intra ou inter-entreprise à partir de 2 personnes. Pour les particuliers : devis sur-mesure possible. Ne jamais le proposer spontanément comme option standard.
 - Certifications délivrées : ENI, RNCP, VTest
 
-CATALOGUE DE FORMATIONS (7 domaines, 57 formations) :
+CATALOGUE DE FORMATIONS (7 domaines, 58 formations) :
 
 1. LANGUES (8 formations) : Anglais Niveau 1 (A1-A2), Anglais Niveau 2 (B1-B2), Anglais Niveau 3 (C1-C2), Anglais Niveaux 1-2-3 (A1-C2), Français Niveau 1 (A1-A2), Français Niveau 2 (B1-B2), Français Niveau 3 (C1-C2), Français Niveaux 1-2-3 (A1-C2)
 
@@ -113,7 +113,7 @@ CATALOGUE DE FORMATIONS (7 domaines, 57 formations) :
 
 4. WEB & DIGITAL (9 formations) : WordPress, WooCommerce, Marketing digital, Réseaux sociaux & Ads, Réseaux sociaux, Développeur Web, Développeur informatique, SEO, SEA Google Ads
 
-5. COMPTABILITÉ & PAIE (5 formations) : Gestion de la paie Silae (CPF/RNCP ; certification officielle Silae incluse dans le tarif, délivrée par l'éditeur Silae, passée à distance en fin de formation, nouveau passage possible 4 semaines après un échec), Gestion de la paie Ciel Paie, Gestion de la paie Segid, Secrétaire comptable, Comptabilité Générale
+5. COMPTABILITÉ & PAIE (6 formations) : Gestion de la paie Silae (CPF/RNCP ; certification officielle Silae incluse dans le tarif, délivrée par l'éditeur Silae, passée à distance en fin de formation, nouveau passage possible 4 semaines après un échec), Gestion de la paie Ciel Paie, Gestion de la paie Segid, Secrétaire comptable (e-learning), Comptable assistant (e-learning, jusqu'au bilan), Comptabilité Générale
 
 6. INTELLIGENCE ARTIFICIELLE (9 formations) : ChatGPT (Gratuit & Plus), Midjourney PRO, IA conversationnelle cycle de vente (RS6792), Copilot Microsoft 365, L'Art de créer des vidéos avec l'IA, Contenus rédactionnels & visuels IA (26h, RS6776), IA Business Pro OptimIA, Contenus rédactionnels & visuels IA (10h, RS6776), CapCut Montages vidéos IA
 

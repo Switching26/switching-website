@@ -25,9 +25,9 @@ ICO = {
 }
 DOMS = [('langues', 'Langues', 'lang', '#3B82F6', 8), ('bureautique', 'Bureautique', 'bur', '#10B981', 10),
         ('graphisme', 'Graphisme', 'gra', '#F59E0B', 13), ('web', 'Web &amp; Digital', 'web', '#A855F7', 9),
-        ('compta', 'Compta &amp; Paie', 'cpt', '#FB923C', 7), ('ia', 'Intelligence Artificielle', 'ia', '#6366F1', 9),
+        ('compta', 'Compta &amp; Paie', 'cpt', '#FB923C', 8), ('ia', 'Intelligence Artificielle', 'ia', '#6366F1', 9),
         ('bdc', 'Bilan de compétences', 'bdc', '#F43F5E', 2)]
-TOTAL = 58
+TOTAL = 59
 ARR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 
 VERSION = 2

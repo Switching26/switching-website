@@ -95,9 +95,10 @@ for p in pages:
         continue
     avant = h
     if MARK in h:
-        h = re.sub(re.escape(MARK) + r'.*?' + re.escape(MARK + '/'), '', h, flags=re.S)
+        # même repère au début et à la fin (un « / » de trop s'affichait dans la page, retiré le 23/12/2026)
+        h = re.sub(re.escape(MARK) + r'.*?' + re.escape(MARK) + '/?', '', h, flags=re.S)
     assert h.count('</header>') == 1, p
-    h = h.replace('</header>', '</header>' + MARK + bloc + MARK + '/', 1)
+    h = h.replace('</header>', '</header>' + MARK + bloc + MARK, 1)
     h = re.sub(r'/menu-mobile\.(css|js)\?v=\d+', lambda m: '/menu-mobile.%s?v=%s' % (m.group(1), VERSION), h)
     if '/menu-domains.css' not in h:
         h = h.replace('</head>', DOM_LINK + '\n</head>', 1)
