@@ -915,6 +915,7 @@ const ALLOWED_STATIC_EXT = new Set([
   '.ico', '.gif', '.woff', '.woff2', '.ttf', '.otf', '.xml', '.txt', '.mp4',
   '.webm', '.pdf',
 ]);
+// Spreadsheets offered for download live in /documents/ only (see the filter below).
 app.use((req, res, next) => {
   // req.path is the RAW path: decode + normalize dot segments and duplicate
   // slashes first, otherwise variants like /static/../server.js, //server.js
@@ -933,7 +934,7 @@ app.use((req, res, next) => {
     p.startsWith('/data/') ||
     p.startsWith('/node_modules/') ||
     hasDotSegment ||
-    (ext !== '' && !ALLOWED_STATIC_EXT.has(ext))
+    (ext !== '' && !ALLOWED_STATIC_EXT.has(ext) && !(ext === '.xlsx' && p.startsWith('/documents/')))
   ) {
     return res.status(404).send('Not found');
   }
