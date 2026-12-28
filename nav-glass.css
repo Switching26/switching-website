@@ -257,4 +257,7 @@ body.lg-menu .menu-drop.mg-dark .mc-social{background:rgba(255,255,255,.08)!impo
 :root body.lg-menu .mc-link.active .mc-ico{background:#0F172A!important;color:#fff!important;box-shadow:0 6px 14px -8px rgba(15,23,42,.7)!important}
 :root body.lg-menu .mc-link.active .mc-ico svg{width:16px!important;height:16px!important}
 :root body.lg-menu .menu-drop.mg-dark .mc-link.active .mc-ico{background:#fff!important;color:#0F172A!important}
-
+/* Décor d'hiver (/hiver.js) : place du paysage en bas des en-têtes sombres (pages formation, catalogue) */
+html.hv-on .st-hero{padding-bottom:262px}
+html.hv-on .hero-card.hero-v3 .hero-inner{padding-bottom:205px}
+@media(max-width:768px){html.hv-on .st-hero{padding-bottom:172px}}
