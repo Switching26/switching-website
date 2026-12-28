@@ -1,16 +1,18 @@
-/* Décor d'hiver du site (choix de Samuel, 28/12/2026) : du 1er décembre au 3 janvier inclus, chaque année, date et heure de Paris.
-   Il apparaît et disparaît seul. Sur l'accueil il fait nuit de 17 h à 8 h, jour le reste du temps ; ailleurs, toujours nuit.
+/* Décor d'hiver du site (choix de Samuel, 28/12/2026). Il s'affiche seulement entre DEBUT et FIN, puis s'enlève seul.
+   AUCUN retour automatique les années suivantes : on refait un aperçu avec Samuel, il choisit, puis on change les dates dans tools/hiver.py.
+   Sur l'accueil il fait nuit de 17 h à 8 h, jour le reste du temps ; ailleurs, toujours nuit.
    Chargé par l'en-tête des pages à paysage (posé par tools/hiver.py) et par /nav-glass.js ailleurs (bonnet seul).
    Styles de nuit de l'accueil : fin de /accueil.css ; hauteur ajoutée aux pages formation et au catalogue : fin de /nav-glass.css.
-   Pour voir un mode à tout moment : ?hiver=jour, ?hiver=nuit ; pour voir la page sans décor : ?hiver=non.
-   Pour l'arrêter d'urgence : mettre SAISON à false ici. Tout est dessiné par le navigateur, aucune image à télécharger. */
+   Pour le voir à tout moment, hors saison compris : ?hiver=jour, ?hiver=nuit ; page sans décor : ?hiver=non.
+   Pour l'arrêter plus tôt : FIN à une date passée dans tools/hiver.py, puis le lancer. Tout est dessiné par le navigateur. */
 (function(){
 'use strict';
-var SAISON=function(mj){return mj>='12-01'||mj<='01-03'};
+var DEBUT='2026-12-01',FIN='2027-01-03'; // premier et dernier jour affichés, inclus (écrits par tools/hiver.py)
 function lancer(){
 var RAC=document.documentElement,q=/[?&]hiver=(jour|nuit|non)/.exec(location.search),force=window.SF_HIVER||(q?q[1]:'');
-var P=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).reduce(function(o,p){o[p.type]=p.value;return o},{});
-if(!SAISON||force==='non'||(!force&&!SAISON(P.month+'-'+P.day))){RAC.classList.remove('hv-on','hv-nuit','hv-jour');return}
+var P=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).reduce(function(o,p){o[p.type]=p.value;return o},{});
+var auj=P.year+'-'+P.month+'-'+P.day;
+if(force==='non'||(!force&&(auj<DEBUT||auj>FIN))){RAC.classList.remove('hv-on','hv-nuit','hv-jour');return}
 var h=document.getElementById('hd');if(!h||document.querySelector('.hv-css'))return;
 var nuit=force?force==='nuit':RAC.classList.contains('hv-on')?RAC.classList.contains('hv-nuit'):(+P.hour>=17||+P.hour<8);
 RAC.classList.add('hv-on',nuit?'hv-nuit':'hv-jour');

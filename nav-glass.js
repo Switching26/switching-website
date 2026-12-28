@@ -71,6 +71,6 @@ if(qs){var qm=document.createElement('div');qm.className='qb-more';qm.setAttribu
  qs.addEventListener('scroll',qe,{passive:true});addEventListener('resize',qe);
  new MutationObserver(function(){setTimeout(qe,650)}).observe(h,{attributes:true,attributeFilter:['class']});qe()}
 })();
-// décor d'hiver : /hiver.js décide seul des dates exactes (1er décembre au 3 janvier) ; il n'est demandé qu'en décembre et janvier
+// décor d'hiver : /hiver.js vérifie seul ses dates (réglées dans tools/hiver.py) ; il n'est demandé qu'en décembre et janvier
 (function(){var m=new Date().getMonth();if((m===11||m===0||/[?&]hiver=/.test(location.search))&&!document.querySelector('script[src^="/hiver.js"]')){
  var s=document.createElement('script');s.src='/hiver.js';document.head.appendChild(s)}})();
