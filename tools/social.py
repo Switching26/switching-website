@@ -3,29 +3,31 @@
 
 - Menu téléphone : bloc « Rejoignez-nous » (Instagram, LinkedIn, YouTube) sous téléphone / Documentation,
   sur toutes les pages qui ont le menu (.mc-bottom). Styles dans /nav-glass.css.
-- Accueil : section « Nos derniers Shorts » entre Témoignages et la fin de page, styles /shorts.css,
+- Accueil : section « Nos vidéos les plus vues » (chaque carte ouvre son reel Instagram) entre Témoignages et la fin de page, styles /shorts.css,
   script /shorts.js, vidéos sur Cloudflare R2 (MEDIA/shorts/, 720x1280, son AAC, faststart) + affiche .webp dans images/shorts/.
 Le pied de page (colonne Contact) est géré par tools/end_block.py. Liens : tools/social_links.py.
 Pour changer les vidéos : modifier SHORTS, envoyer <slug>.mp4 dans le bucket R2 (clé shorts/<slug>.mp4), déposer images/shorts/<slug>.webp, relancer.
+(29/12/2026 : la visionneuse plein écran a été retirée, toucher une carte ouvre le reel.)
 Lancer : python3 tools/social.py
 """
 from pathlib import Path
 import re
-from social_links import MENU, NETWORKS, YT, YT_URL, icons
+from social_links import MENU, NETWORKS
 
 ROOT = Path(__file__).resolve().parents[1]
 # Vidéos hébergées sur Cloudflare R2 (bucket switching-site-videos), plus dans le dépôt (27/10/2026)
 MEDIA = 'https://media.switching-formation.fr'
 
-# (fichier, titre, domaine, couleur du domaine, durée en s)
+# Les plus vus, relevé du 29/12/2026 (vues Instagram + YouTube), du premier au septième.
+# (fichier, titre, domaine, couleur du domaine, durée en s, reel Instagram)
 SHORTS = [
-    ('anglais-erreurs', '5 erreurs que font tous les Français en anglais', 'Langues', '#3B82F6', 58),
-    ('excel-quiz', 'Quiz Excel : à toi de jouer', 'Bureautique', '#10B981', 16),
-    ('photoshop-ia', 'Photoshop et l’IA', 'Graphisme', '#F59E0B', 21),
-    ('cpf-explique', 'Le CPF en 45 secondes', 'Financement', '#64748B', 48),
-    ('paie', 'Te lancer dans la paie ?', 'Compta &amp; Paie', '#FB923C', 20),
-    ('ia-prompt', 'L’IA, pas un moteur de recherche', 'IA', '#6366F1', 23),
-    ('bilan', 'Changer de métier, sans savoir lequel ?', 'Bilan', '#F43F5E', 29),
+    ('excel-raccourcis', '3 raccourcis Excel qui font gagner des heures', 'Bureautique', '#10B981', 36, 'DhDExdIp8ap'),
+    ('debit-credit', 'Débit, crédit : la compta enfin simple', 'Compta &amp; Paie', '#FB923C', 33, 'Dg4nUfhJOHT'),
+    ('excel-couleurs', 'Le tableau Excel qui se colore tout seul', 'Bureautique', '#10B981', 26, 'DfCVHrIJPGL'),
+    ('anglais-erreurs', '5 erreurs que font tous les Français en anglais', 'Langues', '#3B82F6', 58, 'DeRTHBVCEB4'),
+    ('anglais-faux-amis', 'Faux amis en anglais : évite le piège', 'Langues', '#3B82F6', 31, 'Df-FsVxpyZ4'),
+    ('excel-tcd', 'Le tableau croisé dynamique en 30 s', 'Bureautique', '#10B981', 30, 'Dg7WY33Joji'),
+    ('excel-doublons', 'Excel : trouver les doublons en 3 clics', 'Bureautique', '#10B981', 28, 'DhVGZAgpXsj'),
 ]
 
 VOL = ('<button class="sh-vol{x}" type="button" aria-label="Activer le son"><svg class="v-off" viewBox="0 0 24 24">'
@@ -35,34 +37,31 @@ VOL = ('<button class="sh-vol{x}" type="button" aria-label="Activer le son"><svg
 
 
 def card(i, s):
-    slug, title, dom, col, dur = s
+    slug, title, dom, col, dur, reel = s
     return (f'<article class="sh-card" data-i="{i}" style="--c:{col}">'
             f'<video muted loop playsinline preload="none" poster="images/shorts/{slug}.webp" '
-            f'data-src="{MEDIA}/shorts/{slug}.mp4"></video>'
+            f'data-src="{MEDIA}/shorts/{slug}.mp4?v=1"></video>'
+            f'<a class="sh-go" href="https://www.instagram.com/reel/{reel}/" target="_blank" rel="noopener" '
+            f'aria-label="{title} : voir sur Instagram"></a>'
             f'<span class="sh-dom"><i></i>{dom}</span>{VOL.format(x="")}'
             f'<div class="sh-cap"><b>{title}</b><small><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>'
-            f'{dur // 60}:{dur % 60:02d}</small></div><span class="sh-prog"><i></i></span></article>')
+            f'{dur // 60}:{dur % 60:02d}</small></div><span class="sh-ig" aria-hidden="true">{IG}</span><span class="sh-prog"><i></i></span></article>')
 
 
+IG_URL, IG = next((u, ic) for k, u, ic, n in NETWORKS if k == 'ig')
 PILLS = ''.join(f'<a class="sh-pill sfs-{k}" href="{u}" target="_blank" rel="noopener">{ic}<span>{n}</span></a>'
                 for k, u, ic, n in NETWORKS)
 
 SECTION = f'''<!-- shorts-v1 --><section class="shorts" id="shorts"><div class="w">
-<div class="sh-head rv"><div class="sec-tag">Sur nos réseaux</div><div class="sec-h2">Nos derniers <span class="glow">Shorts</span></div>
-<p class="sh-sub">Une astuce, un quiz, un conseil financement : chaque semaine en moins d’une minute.</p>
+<div class="sh-head rv"><div class="sec-tag">Sur nos réseaux</div><div class="sec-h2">Nos vidéos <span class="glow">les plus vues</span></div>
+<p class="sh-sub">Excel, compta, anglais : une notion claire en moins d’une minute, à retrouver sur Instagram.</p>
 <div class="sh-follow">{PILLS}</div></div>
 </div>
 <div class="sh-rail-w"><button class="sh-nav sh-prev" type="button" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-<div class="sh-rail">{"".join(card(i, s) for i, s in enumerate(SHORTS))}<a class="sh-more" href="{YT_URL}" target="_blank" rel="noopener"><span>{YT}</span><b>Toutes nos vidéos</b><small>sur YouTube</small></a></div>
+<div class="sh-rail">{"".join(card(i, s) for i, s in enumerate(SHORTS))}<a class="sh-more" href="{IG_URL}" target="_blank" rel="noopener"><span>{IG}</span><b>Toutes nos vidéos</b><small>sur Instagram</small></a></div>
 <button class="sh-nav sh-next" type="button" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
 </section>
-<div class="sh-viewer" aria-hidden="true"><div class="shv-bg"></div>
-<div class="shv-stage"><video playsinline loop preload="none"></video><span class="shv-prog"><i></i></span>
-<div class="shv-top"><span class="sh-dom"><i></i><em></em></span><button class="shv-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-{VOL.format(x=" shv-vol")}
-<div class="shv-cap"><b></b><div class="shv-links">{icons("sfs-v")}</div></div>
-<button class="shv-nav shv-p" type="button" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="shv-nav shv-n" type="button" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-</div></div><!-- /shorts-v1 -->
+<!-- /shorts-v1 -->
 '''
 
 
