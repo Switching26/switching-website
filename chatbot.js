@@ -57,7 +57,7 @@
 .sf-chat-panel{position:fixed;z-index:9997;left:0;top:0;visibility:hidden;outline:0;color:var(--ink);font:400 16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;text-align:left;-webkit-tap-highlight-color:transparent}
 .sf-chat-panel *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .sf-chat-panel.ouvert{visibility:visible}
-.ia-corps{position:absolute;inset:0;overflow:hidden;background:#fff;border-radius:32px;container-type:size}
+.ia-corps{position:absolute;inset:0;overflow:hidden;overflow:clip;background:#fff;border-radius:32px;container-type:size}
 .ia-ombre{position:absolute;inset:0;border-radius:32px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 30px 80px -24px rgba(0,0,0,.36);opacity:0;transition:opacity .18s}
 .ouvert .ia-ombre{opacity:1;transition:opacity .3s .22s}
 .part .ia-ombre{opacity:0;transition:opacity .1s}
@@ -160,6 +160,7 @@
 @container (max-height:500px){.sfc-hero .sfc-orb{display:none}.sfc-h1{font-size:26px}.sfc-welcome .sf-chat-messages{padding-top:22px}.sfc-hero-top{padding:0 52px 14px 4px}.sfc-s{min-height:48px;padding:8px 16px;font-size:16px}}
 @container (min-width:600px) and (max-height:500px){.sf-chat-messages{padding-left:max(20px,calc(50cqw - 430px));padding-right:max(20px,calc(50cqw - 430px))}.sf-chat-messages>*{max-width:none}.sf-chat-msg-bot{max-width:660px!important;margin-left:0!important}.sfc-hero{flex-direction:row;align-items:center;gap:28px;max-width:860px!important}.sfc-box{max-width:860px}.sfc-hero-top{flex:0 1 38%;padding:0 0 0 4px}.sfc-sug{flex:1;padding-right:56px}.sfc-hero .sfc-orb{display:block;--s:64px;margin-bottom:14px}}
 @container (max-width:599px) and (max-height:350px){.sfc-welcome .sf-chat-messages{padding-top:16px;padding-bottom:calc(var(--bas,76px) + 8px)}.sfc-h1{font-size:21px}.sfc-hero-top{padding-bottom:9px}.sfc-sug{gap:6px}.sfc-s{min-height:42px;border-radius:16px}}
+@container (max-height:120px){.sf-chat-input-area.sf-chat-input-area{padding:0 74px 5px 12px}.sf-chat-header.sf-chat-header{top:auto;bottom:10px}}
 @container (max-height:270px){.sf-chat-header-pill{display:none}.sfc-hero .sfc-orb{display:none!important}.sf-chat-messages{padding-top:16px!important}.sfc-s{min-height:42px}}
 @container (min-width:600px) and (max-height:270px){.sfc-hero-top{display:none}.sfc-hero{align-items:flex-start}.sfc-sug{grid-auto-flow:column;grid-auto-columns:auto;justify-content:start}.sfc-s{padding:8px 16px;font-size:15px;gap:9px;border-radius:21px}.sfc-s .sfc-s-ar{display:none}.sfc-s svg{width:18px;height:18px}}
 
@@ -249,19 +250,52 @@
   var vv = window.visualViewport;
   var feuille = false, largeurVue = 0, hauteurPleine = 0, dernierBas = 0;
 
+  // Clavier d'Android : Chrome 159 annonce une hauteur visible trop grande. Il y laisse la barre de gestes
+  // (24 points, env(safe-area-inset-bottom) tombe à 0) et, après un défilement, la barre d'adresse revenue
+  // (56 points, 100lvh grandit d'autant). Chrome 145 était juste : 100lvh y diminuait de la barre de gestes.
+  // Erreur = barre de gestes d'avant le clavier + ce que 100lvh a gagné ou perdu depuis.
+  var sonde = document.createElement('i');
+  sonde.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;margin:0 0 env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
+  document.body.appendChild(sonde);
+  var android = /Android/.test(navigator.userAgent), bord = 0, hautSans = 0, largeSans = 0, vu = '', garde = 0;
+
+  function ecrit() { var a = document.activeElement; return panel.contains(a) && /TEXTAREA/.test(a.tagName); }
+  function mesures() { return vv ? [vv.height, vv.offsetTop, window.innerHeight, H.clientWidth, sonde.offsetHeight].join() : ''; }
+  function sousClavier() {
+    if (!vv || !android) return 0;
+    var l = H.clientWidth, h = sonde.offsetHeight;
+    if (window.innerHeight - vv.height * vv.scale < 100) {
+      var b = parseFloat(getComputedStyle(sonde).marginBottom) || 0, champ = ecrit();
+      if (b || !champ) bord = b;
+      if (!champ || largeSans !== l) { hautSans = h; largeSans = l; }
+      return 0;
+    }
+    var d = largeSans === l ? h - hautSans : 0;
+    return Math.abs(d) < 100 ? Math.max(0, bord + d) : bord;
+  }
+  // Chrome ne prévient pas toujours de sa dernière mesure : on relit tant qu'on écrit
+  function relitTantQuOnEcrit() {
+    clearInterval(garde);
+    if (android) garde = setInterval(function() {
+      if (!isOpen || !ecrit()) clearInterval(garde);
+      else if (vu !== mesures()) suit();
+    }, 250);
+  }
+
   function place() {
     var L = H.clientWidth;
     var zoome = vv && vv.scale > 1.05;
-    var vh = vv && !zoome ? vv.height : window.innerHeight;
+    var vh = (vv && !zoome ? vv.height : window.innerHeight) - sousClavier();
     var vt = vv && !zoome ? vv.offsetTop : 0;
-    var ecrit = auDoigt() && panel.contains(document.activeElement) && /TEXTAREA/.test(document.activeElement.tagName);
+    var auClavier = auDoigt() && ecrit();
+    vu = mesures();
     // la hauteur sans clavier décide de la forme : elle ne change pas pendant qu'on écrit
-    if (L !== largeurVue || !ecrit) { largeurVue = L; hauteurPleine = Math.max(vh, ecrit ? window.innerHeight : 0); }
-    var clavier = ecrit && hauteurPleine - vh > 100;
+    if (L !== largeurVue || !auClavier) { largeurVue = L; hauteurPleine = Math.max(vh, auClavier ? window.innerHeight : 0); }
+    var clavier = auClavier && hauteurPleine - vh > 100;
     feuille = L < 700 || hauteurPleine < 480;
     var x, y, w, h;
     if (feuille) {
-      var haut = clavier || hauteurPleine < 480 ? 8 : 30;
+      var haut = vh < 130 ? 0 : clavier || hauteurPleine < 480 ? 8 : 30;
       x = 0; w = L; y = vt + haut; h = vh - haut;
     } else {
       var m = L < 1000 ? 14 : 24, sous = L < 1000 ? 16 : 24;
@@ -282,13 +316,17 @@
   // Au doigt, un seul champ à la fois : quand on remplit celui de la réponse, la capsule du bas s'efface
   function unSeulChamp() {
     var a = document.activeElement, oui = !!(a && a.className === 'sf-chat-inline-field' && auDoigt());
-    if (oui !== panel.classList.contains('champ')) panel.classList.toggle('champ', oui);
+    if (oui !== panel.classList.contains('champ')) {
+      var enBas = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 60;
+      panel.classList.toggle('champ', oui);
+      if (!oui && enBas && !panel.classList.contains('sfc-welcome')) messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
     if (oui) {
       var bas = a.getBoundingClientRect().bottom - messagesEl.getBoundingClientRect().bottom + 30;
       if (bas > 0) messagesEl.scrollTop += bas;
     }
   }
-  panel.addEventListener('focusin', unSeulChamp);
+  panel.addEventListener('focusin', function() { sousClavier(); unSeulChamp(); relitTantQuOnEcrit(); });
   panel.addEventListener('focusout', function() { setTimeout(unSeulChamp, 0); });
 
   // Clavier, rotation, Fold qu'on plie ou déplie : la fenêtre suit, la lecture reste où elle était
@@ -301,6 +339,7 @@
       inputArea.animate([{ transform: 'translateY(' + (d > 0 ? Math.min(d, 90) : 0) + 'px)' }, { transform: 'none' }], { duration: 320, easing: COURBE });
     }
     dernierBas = p.bas;
+    corps.scrollTop = 0;
     if (enBas && !panel.classList.contains('sfc-welcome')) messagesEl.scrollTop = messagesEl.scrollHeight;
     unSeulChamp();
   }
