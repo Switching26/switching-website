@@ -71,5 +71,7 @@ ces données, les limites décrites plus haut ; `audience.cjs` reste inchangé �
 - `VISITES_TOKEN` (32 caractères au moins) active tout ; sans lui, rien n'est enregistré. Lecture avec
   `X-Visites-Token` : `/api/visites/direct`, `/stats?de=&a=`, `/jour?j=`.
 - Fichiers `DB_DIR/visites/visites-AAAA-MM.json`, mode 0600. IP et nom de ligne effacés après 30 jours.
+- Pages comptées : celles du plan du site, plus toute page HTML de la racine qui charge `/sf.js` (jeu Excel, suite du blog) ; jamais la 404 ni l'administration.
+- Provenance sûre : lien cliquable marqué `?utm_source=instagram`, `linkedin`, `youtube`… Sans marque, la provenance vient du navigateur, quand il la donne.
 - Ville : en-tête `X-Visite-Ville` posé par une règle Cloudflare (zone, règles d'en-têtes) sur la seule adresse `/api/v`. Le pays arrive sans réglage.
 - Essais : `node test-visites.cjs`. La page donnees.html décrit exactement ces données : les changer ensemble.

@@ -78,6 +78,12 @@ function createVisites({ dossier, sitemap, token, maison = '', garderIpJours = 3
       let p = new URL(m[1]).pathname; if (p === '/index.html') p = '/';
       const c = p.replace(/\.html$/, ''); pages.set(c, c); pages.set(c + '.html', c);
     }
+    // Pages cachées de Google (jeu Excel, suite du blog) : absentes du plan, mais comptées dès qu'elles chargent sf.js.
+    const racine = path.dirname(sitemap);
+    for (const f of fs.readdirSync(racine)) {
+      if (!f.endsWith('.html') || f === '404.html' || pages.has('/' + f) || !fs.readFileSync(path.join(racine, f), 'utf8').includes('/sf.js')) continue;
+      const c = '/' + f.slice(0, -5); pages.set(c, c); pages.set(c + '.html', c);
+    }
     pages.set('/index', '/'); pages.set('/index.html', '/');
     fs.mkdirSync(dossier, { recursive: true });
     for (const f of fs.readdirSync(dossier)) {

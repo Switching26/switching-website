@@ -49,5 +49,9 @@ const attendre = () => new Promise(x => setTimeout(x, 20));
   // Rafale : freinée. Fichier abîmé : mis de côté, le site continue.
   for (let i = 0; i < 200; i++) vue({ ip: '92.1.1.1' }); assert(lire('jour', {}).visites[0].pages.length <= 60);
   v.close(); fs.writeFileSync(f, '{abîmé'); ({ v, r } = faire()); vue(); assert.equal(appel('/api/v', { corps: {} }).code, 204); assert(fs.readdirSync(dossier).some(x => x.includes('illisible'))); v.close();
+  // Pages cachées de Google : comptées (jeu Excel, suite du blog) ; 404 et administration : jamais.
+  const total = () => lire('stats', {}).visites, n0 = total();
+  vue({ ip: '96.1.1.1' }, { p: '/404' }); vue({ ip: '96.1.1.1' }, { p: '/admin' }); vue({ ip: '96.1.1.1' }, { p: '/invente' }); assert.equal(total(), n0);
+  vue({ ip: '96.1.1.1' }, { p: '/jeu-excel.html', s: 'instagram' }); assert.equal(total(), n0 + 1);
   assert.equal(cle('::ffff:1.2.3.4'), '1.2.3.4'); fs.rmSync(dossier, { recursive: true }); console.log('compteur de visites : tout est bon');
 })().catch(e => { console.error(e); process.exit(1); });
