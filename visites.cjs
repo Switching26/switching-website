@@ -16,7 +16,7 @@ const CENTRE = /google\.com$|googlebot|facebook|fbsv|tfbnw|linkedin|amazonaws|co
 const OPERATEURS = [[/proxad|\.fbx\.|free\.fr/i, 'Free'], [/wanadoo|orange/i, 'Orange'], [/sfr\.net|numericable|ncnumericable|red-by/i, 'SFR'], [/bbox|bouygues|bytel/i, 'Bouygues']];
 // Réseaux (numéro donné par Cloudflare) d'où ne vient aucun visiteur : Google, Meta, LinkedIn, X, ByteDance, Apple (robots), hébergeurs.
 const RESEAUX_ROBOTS = new Set([15169, 396982, 32934, 14413, 13414, 396986, 138699, 714, 16509, 14618, 8075, 16276, 14061, 24940, 213230, 12876, 31898, 45102, 37963, 132203, 63949, 20473, 51167, 9009, 60068, 212238, 60781, 28753, 36352, 62567]);
-const RESEAUX_FR = { 12322: 'Free', 51207: 'Free', 3215: 'Orange', 15557: 'SFR', 5410: 'Bouygues' };
+const RESEAUX_FR = { 199636: 'Free', 12322: 'Free', 51207: 'Free', 3215: 'Orange', 15557: 'SFR', 5410: 'Bouygues' };
 const SOURCES = [
   // Mail et IA avant Google : mail.google.com, gemini.google.com
   [/mail|outlook|android\.gm/, 'Mail'],
@@ -160,9 +160,7 @@ function createVisites({ dossier, sitemap, token, maison = '', garderIpJours = 3
           Object.assign(v, { ip, ref: pr.hote, camp: court(b.g, 60), pays: court(h['cf-ipcountry'], 2), ville: ville(h['x-visite-ville'] || h['cf-ipcity']), langue: court(b.l, 8), ecran: Number.isInteger(b.w) && b.w > 0 && b.w < 10000 ? b.w : 0 });
           for (const x of ['ref', 'camp', 'ville']) if (!v[x]) delete v[x];
         }
-        const as = discret ? 0 : Number(h['x-visite-reseau']) || 0;
         if (b.a || BOT.test(ua) || RESEAUX_ROBOTS.has(Number(h['x-visite-reseau']))) v.robot = 1;
-        if (RESEAUX_FR[as]) v.operateur = RESEAUX_FR[as];
         if (cookieMoi(req) || maisons.has(reseau) || moi.get(reseau) === j) v.moi = 1;
         m.set(k, v);
         if (!discret && !v.moi) nommerLigne(v);
@@ -174,6 +172,8 @@ function createVisites({ dossier, sitemap, token, maison = '', garderIpJours = 3
         if (b.e === 'vue' && v.src === 'Adresse tapée ou inconnue') { const pr = provenance(court(b.r, 300), court(b.s, 40), b.c, v.nav); if (pr.src !== v.src) { v.src = pr.src; if (pr.hote && !discret) v.ref = pr.hote; } }
         v.vu = t; delete v.fin;
       }
+      const operateur = !discret && RESEAUX_FR[Number(h['x-visite-reseau'])];
+      if (operateur && !v.operateur) v.operateur = operateur;
       if (b.e === 'vue' && v.pages.length < 100) v.pages.push([page, t]);
       v.page = page; sales.add(j.slice(0, 7));
     } catch (e) { console.error('Visite ignorée :', e.message); }
