@@ -71,5 +71,5 @@ ces données, les limites décrites plus haut ; `audience.cjs` reste inchangé �
 - `VISITES_TOKEN` (32 caractères au moins) active tout ; sans lui, rien n'est enregistré. Lecture avec
   `X-Visites-Token` : `/api/visites/direct`, `/stats?de=&a=`, `/jour?j=`.
 - Fichiers `DB_DIR/visites/visites-AAAA-MM.json`, mode 0600. IP et nom de ligne effacés après 30 jours.
-- Ville : demande le réglage Cloudflare « Add visitor location headers ». Le pays arrive sans réglage.
+- Ville : en-tête `X-Visite-Ville` posé par une règle Cloudflare (zone, règles d'en-têtes) sur la seule adresse `/api/v`. Le pays arrive sans réglage.
 - Essais : `node test-visites.cjs`. La page donnees.html décrit exactement ces données : les changer ensemble.

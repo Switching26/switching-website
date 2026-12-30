@@ -148,7 +148,7 @@ function createVisites({ dossier, sitemap, token, maison = '', garderIpJours = 3
         const a = appareil(ua), pr = provenance(court(b.r, 300), court(b.s, 40), b.c, a.nav);
         v = { k, j, deb: t, vu: t, duree: 0, passages: 1, src: pr.src, entree: page, pages: [], ...a };
         if (!discret) {
-          Object.assign(v, { ip, ref: pr.hote, camp: court(b.g, 60), pays: court(h['cf-ipcountry'], 2), ville: ville(h['cf-ipcity']), langue: court(b.l, 8), ecran: Number.isInteger(b.w) && b.w > 0 && b.w < 10000 ? b.w : 0 });
+          Object.assign(v, { ip, ref: pr.hote, camp: court(b.g, 60), pays: court(h['cf-ipcountry'], 2), ville: ville(h['x-visite-ville'] || h['cf-ipcity']), langue: court(b.l, 8), ecran: Number.isInteger(b.w) && b.w > 0 && b.w < 10000 ? b.w : 0 });
           for (const x of ['ref', 'camp', 'ville']) if (!v[x]) delete v[x];
         }
         if (b.a || BOT.test(ua)) v.robot = 1;
