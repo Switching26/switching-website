@@ -27,6 +27,7 @@
 /* téléphone et Fold fermé : boutons du haut alignés, cartes de financement qui se posent l'une sur l'autre */
 @media(max-width:699px){:is(.ph1,.phc) .ct{display:grid;grid-template-columns:1fr 1fr;gap:10px}:is(.ph1,.phc) .ct>*{width:100%;min-height:54px;margin:0;justify-content:center;padding-inline:10px}}
 @media(max-width:519px){.ph1 .ct{grid-template-columns:1fr}}
+@media(max-width:374px){.phc .ct{grid-template-columns:1fr}}
 @media(max-width:999px){.pc{transition:transform .55s var(--ap);transform-origin:50% 0}.pc.dessous{transform:scale(.945);clip-path:inset(0 0 calc(100% - 400px) 0 round 32px)}.pcx{transition:opacity .3s}.dessous .pcx{opacity:0}.pcs{gap:22px}.pc{position:sticky;top:min(calc(82px + var(--j)*12px),calc(100svh - var(--h,400px) - 14px));box-shadow:0 -14px 34px -22px rgba(0,0,0,.28)}.pcs{padding-bottom:4px}}
 /* la bande des logos s'efface aux deux bords */
 .g .mq{position:relative}.g .mq::before,.g .mq::after{content:"";position:absolute;z-index:1;top:0;bottom:0;left:0;width:clamp(44px,12vw,190px);background:linear-gradient(90deg,var(--pn),rgba(245,245,247,0));pointer-events:none}.g .mq::after{left:auto;right:0;transform:scaleX(-1)}

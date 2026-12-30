@@ -18,7 +18,7 @@ async function main() {
     'formation-excel-vba-cpf.html', 'formation-word-cpf.html',
     'formation-powerpoint-cpf.html', 'formation-anglais-cpf.html',
     'formation-photoshop-cpf.html', 'formation-silae-paie-cpf.html'];
-  for (const name of [...pages, 'server.js', 'ai-client.cjs', 'static-delivery.cjs', 'audience.cjs',
+  for (const name of [...pages, 'server.js', 'ai-client.cjs', 'static-delivery.cjs', 'audience.cjs', 'mail-entreprise.cjs',
     'style-index.css', 'chatbot.js', 'robots.txt', 'sitemap.xml',
     'google3a68c31226138741.html']) {
     fs.copyFileSync(path.join(__dirname, name), path.join(scratch, name));
@@ -109,7 +109,7 @@ async function main() {
     assert.equal(verifier.status, 200);
     assert.deepEqual(verifier.body, fs.readFileSync(path.join(scratch, 'google3a68c31226138741.html')));
     for (const url of ['/robots.txt', '/sitemap.xml']) assert.equal((await get(url)).status, 200);
-    for (const url of ['/not-a-real-page-seo', '/server.js', '/static-delivery.cjs', '/package.json', '/db/submissions.db']) {
+    for (const url of ['/not-a-real-page-seo', '/server.js', '/static-delivery.cjs', '/mail-entreprise.cjs', '/package.json', '/db/submissions.db']) {
       assert.equal((await get(url)).status, 404);
     }
     assert(log.includes('emails will NOT be sent'));

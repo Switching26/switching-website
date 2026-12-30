@@ -7,6 +7,7 @@ const initSqlJs = require('sql.js');
 const claudeCode = require('./ai-client.cjs');
 const { publicCompression, staticHeaders } = require('./static-delivery.cjs');
 const { createAudience } = require('./audience.cjs');
+const mailEntreprise = require('./mail-entreprise.cjs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -100,7 +101,8 @@ INFORMATIONS SUR LE CENTRE :
 - Horaires : Lundi-Vendredi 9h-19h30
 - Certifications : Qualiopi (Actions de formation + Bilans de compétences)
 - Modalités standards : À distance (toutes formations) + E-learning (selon les modules)
-- Présentiel : possible mais sur-mesure uniquement — toujours le mentionner si on pose la question sur les formats disponibles, en précisant que ce n'est pas d'office et qu'un conseiller établit un devis personnalisé. Pour les entreprises : intra ou inter-entreprise à partir de 2 personnes. Pour les particuliers : devis sur-mesure possible. Ne jamais le proposer spontanément comme option standard.
+- Présentiel : possible mais sur-mesure uniquement — toujours le mentionner si on pose la question sur les formats disponibles, en précisant que ce n'est pas d'office et qu'un conseiller établit un devis personnalisé. Pour les entreprises : intra ou inter-entreprise à partir de 2 personnes. Pour les particuliers : devis sur-mesure possible. Ne jamais le proposer spontanément comme option standard à un particulier.
+- Entreprises : une page leur est dédiée, "Entreprises" dans le menu du site (switching-formation.fr/formation-entreprise.html). Formations sur mesure pour les équipes, dans leurs locaux, à Paris, à distance ou en e-learning, en intra, en inter ou en individuel. Le formulaire de la page permet de choisir le jour et l'heure du rappel. Si le visiteur représente une entreprise, dis-le-lui, ou recueille sa demande ici comme d'habitude en notant dans le message le nom de l'entreprise et le nombre de personnes à former.
 - Certifications délivrées : ENI, RNCP, VTest
 
 CATALOGUE DE FORMATIONS (7 domaines, 58 formations) :
@@ -121,7 +123,7 @@ CATALOGUE DE FORMATIONS (7 domaines, 58 formations) :
 
 FINANCEMENT :
 - CPF (Mon Compte Formation) : la plupart des formations sont éligibles
-- OPCO : pour les salariés, l'entreprise peut financer via son OPCO
+- OPCO : pour les salariés, l'entreprise peut financer via son OPCO. Selon l'OPCO, il paie le centre directement ou rembourse l'entreprise après paiement : ne promets jamais "aucune avance de frais", le conseiller le vérifie avant le début
 - France Travail (ex Pôle Emploi) : AIF, CSP pour les demandeurs d'emploi
 - Financement personnel : possible
 - Financement entreprise : plan de développement des compétences
@@ -350,6 +352,7 @@ function getPageLabel(source) {
   if (source === 'chatbot') return 'Chatbot IA';
   if (source === 'formation') return 'Page formation';
   if (source === 'mmfcpf') return 'Site Mes Meilleures Formations CPF';
+  if (source === 'entreprise') return 'Page Entreprises';
   return 'Formulaire Accueil';
 }
 
@@ -433,6 +436,15 @@ function buildAdminEmail(data, dateFR, pageLabel) {
   return html;
 }
 
+// The confirmation goes to whatever address was typed: never relay a link in it.
+function sansLiens(data) {
+  const out = {};
+  for (const [k, v] of Object.entries(data)) {
+    out[k] = k !== 'email' && typeof v === 'string' && /https?:|www\.|:\/\//i.test(v) ? '' : v;
+  }
+  return out;
+}
+
 async function sendEmails(data) {
   if (!gmailReady) {
     console.log('Gmail API not configured — skipping emails');
@@ -442,6 +454,7 @@ async function sendEmails(data) {
   const dateFR = formatDateFR();
   const pageLabel = getPageLabel(data.source);
   const promises = [];
+  const entreprise = data.source === 'entreprise';
 
   // 1) Email to prospect
   if (data.email) {
@@ -449,8 +462,8 @@ async function sendEmails(data) {
     promises.push(
       gmailSend(
         data.email,
-        (data.source === 'mmfcpf' ? 'Mes Meilleures Formations CPF' : 'Switching Formation') + ' — Votre demande a bien été reçue',
-        buildProspectEmail(data)
+        entreprise ? mailEntreprise.OBJET_CLIENT : (data.source === 'mmfcpf' ? 'Mes Meilleures Formations CPF' : 'Switching Formation') + ' — Votre demande a bien été reçue',
+        entreprise ? mailEntreprise.mailClient(sansLiens(data)) : buildProspectEmail(data)
       ).then(r => console.log('  ✓ Prospect email sent:', r.id))
        .catch(err => console.error('  ✗ Prospect email FAILED:', err.message))
     );
@@ -458,14 +471,14 @@ async function sendEmails(data) {
 
   // 2) Email to admin
   const sourceTag = data.source === 'mmfcpf' ? '[MMFCPF]' : data.source === 'chatbot' ? '[Chatbot]' : (data.source === 'inscription' || data.source === 'devis' || data.source === 'formation') ? '[Devis]' : '[Formulaire]';
-  const adminSubject = '🎯 ' + sourceTag + ' Nouveau prospect — ' + (data.prenom || '') + ' ' + (data.nom || '') + ' — ' + (data.secteur || 'Non précisée');
+  const adminSubject = entreprise ? mailEntreprise.objetAdmin(data) : '🎯 ' + sourceTag + ' Nouveau prospect — ' + (data.prenom || '') + ' ' + (data.nom || '') + ' — ' + (data.secteur || 'Non précisée');
   const adminTo = data.source === 'mmfcpf' ? NOTIFY_EMAIL_MMFCPF : NOTIFY_EMAIL;
   console.log('  → Admin email to:', adminTo);
   promises.push(
     gmailSend(
       adminTo,
       adminSubject,
-      buildAdminEmail(data, dateFR, pageLabel)
+      entreprise ? mailEntreprise.mailAdmin(data, dateFR) : buildAdminEmail(data, dateFR, pageLabel)
     ).then(r => console.log('  ✓ Admin email sent:', r.id))
      .catch(err => console.error('  ✗ Admin email FAILED:', err.message))
   );
@@ -1093,10 +1106,22 @@ const submitRateLimit = new Map();
 // megabytes into the SQLite file and into the notification mail. Cap each one,
 // generously enough that a real prospect never hits the limit.
 const SUBMISSION_LIMITS = {
-  source: 40, secteur: 120, statut: 80, financement: 80,
+  source: 40, secteur: 240, statut: 80, financement: 80,
   prenom: 80, nom: 80, email: 200, indicatif: 8, tel: 40,
-  ville: 120, entreprise: 160, modalite: 80, anciennete: 80, message: 4000
+  ville: 120, entreprise: 160, modalite: 80, anciennete: 80, message: 4000,
+  // Page Entreprises (formation-entreprise.html)
+  demande: 40, fonction: 80, besoin: 300, effectif: 40, taille: 40, organisation: 40, rappel: 80
 };
+
+// Callback slot written by the page ("lundi 4 janvier, entre 10 h et 11 h"); anything else is dropped.
+const RAPPEL_OK = /^(dès que possible|(lundi|mardi|mercredi|jeudi|vendredi) \d{1,2} (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre), entre \d{1,2} h et \d{1,2} h( 30)?)$/;
+
+// The table has no column for the company fields: keep them readable, above the visitor's message.
+function resumeEntreprise(d) {
+  return [['Demande', d.demande], ['Entreprise', d.entreprise], ['Rappel', d.rappel || 'dès que possible'], ['Précision', d.besoin],
+    ['À former', d.effectif], ['Lieu', d.modalite], ['Avec qui', d.organisation], ['Salariés', d.taille]]
+    .filter(x => x[1]).map(x => x[0] + ' : ' + x[1]).join('\n') + (d.message ? '\n\n' + d.message : '');
+}
 
 function clampSubmission(body) {
   const out = {};
@@ -1133,7 +1158,7 @@ function isPaddedGmail(email) {
 }
 
 function botReason(d) {
-  if (['prenom', 'nom', 'message', 'ville', 'entreprise'].some(f => looksRandom(d[f]))) return 'random text';
+  if (['prenom', 'nom', 'message', 'ville', 'entreprise', 'besoin'].some(f => looksRandom(d[f]))) return 'random text';
   if (isPaddedGmail(d.email)) return 'padded gmail';
   return null;
 }
@@ -1179,14 +1204,19 @@ app.post('/api/submit', allowMmfcpfOrigin, (req, res) => {
   if (!rateEntry(submitRateLimit, ip, 5, 600000) || !rateEntry(submitRateGlobal, '*', 30, 600000)) {
     return res.status(429).json({ error: 'Trop de demandes. Réessayez dans quelques minutes.' });
   }
-  const { source, secteur, statut, financement, prenom, nom, email, indicatif, tel, message, ville, entreprise, modalite, anciennete } = clampSubmission(req.body);
+  const recu = clampSubmission(req.body);
+  const { source, secteur, financement, prenom, nom, email, indicatif, tel, ville, entreprise, modalite, anciennete } = recu;
+  const pro = source === 'entreprise';
+  if (pro && !RAPPEL_OK.test(recu.rappel || '')) delete recu.rappel;
+  const statut = pro ? recu.fonction : recu.statut;
+  const message = pro ? resumeEntreprise(recu) : recu.message;
   if (!prenom && !email && !tel) {
     return res.status(400).json({ error: 'Au moins un champ de contact requis' });
   }
   if (email && !isPlausibleEmail(email)) {
     return res.status(400).json({ error: 'Adresse email invalide' });
   }
-  const lead = { email, tel, secteur, message, prenom, nom, ville, entreprise };
+  const lead = { email, tel, secteur, message, prenom, nom, ville, entreprise, besoin: recu.besoin };
   const reason = botReason(lead);
   if (reason) {
     console.warn('Lead ignored (' + reason + ') from ip', ip);
@@ -1203,7 +1233,7 @@ app.post('/api/submit', allowMmfcpfOrigin, (req, res) => {
      prenom || null, nom || null, email || null, indicatif || null, tel || null, message || null]
   );
   saveDB();
-  sendEmails({ source, secteur, statut, financement, prenom, nom, email, indicatif, tel, message, ville, entreprise, modalite, anciennete })
+  sendEmails(pro ? recu : { source, secteur, statut, financement, prenom, nom, email, indicatif, tel, message, ville, entreprise, modalite, anciennete })
     .then(() => console.log('Emails sent for:', prenom, nom))
     .catch(err => console.error('Email sending failed:', err.message));
   res.json({ ok: true });

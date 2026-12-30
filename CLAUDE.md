@@ -1,6 +1,6 @@
 # Site Switching Formation : mode d'emploi
 
-Site public `https://www.switching-formation.fr` : pages HTML statiques servies par `server.js` (Express) sur Railway, depuis la branche `main` de `Switching26/switching-website`. **Un envoi sur `main` met en ligne.** 88 pages, refaites et en ligne depuis le 30/12/2026.
+Site public `https://www.switching-formation.fr` : pages HTML statiques servies par `server.js` (Express) sur Railway, depuis la branche `main` de `Switching26/switching-website`. **Un envoi sur `main` met en ligne.** 89 pages, refaites et en ligne depuis le 30/12/2026.
 
 Règles complètes, goûts de Samuel et histoire : skill `switching-website-knowledge`, annexe `references/fiche-refonte-apple.md`. À lire avant de toucher ou de créer une page.
 
@@ -12,7 +12,7 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 - Une seule police, Inter, fournie par le site (`/assets/inter.woff2`). Aucune police ni bibliothèque chargée d'ailleurs.
 - Turquoise réservé aux boutons et aux liens. Chaque domaine a son icône et ses deux couleurs, rien de plus.
 - Barre du haut : une capsule en verre. Menu ouvert sur un panneau blanc plein.
-- Photos et vidéos : des gens beaux et naturels, dans une belle lumière, jamais un rendu « IA ».
+- Photos et vidéos : des gens beaux et naturels, dans une belle lumière, jamais un rendu « IA ». Personnes variées (noires, asiatiques, européennes ; femmes et hommes), **aucun signe religieux visible** (Samuel, 30/12/2026).
 
 **À ne pas remettre** (refusé par Samuel) : mots en dégradé, petits titres en capitales au-dessus des titres, numéros 01-07, points et carrés de couleur, pastilles et badges flottants, grain ou halos en fond, cartes en éventail, illustrations 3D, barre verticale colorée à gauche, émojis, grands vides entre deux blocs.
 
@@ -30,6 +30,8 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 | `sf-outils.css` | tests gratuits, cas SILAE, fichiers Excel offerts |
 | `sf-blog.css` | blog, articles, pages légales, page introuvable |
 | `sf-form.js` | formulaire en cinq étapes |
+| `sf-entreprise.*` | page Entreprises : lieux, scène des équipes, demande de devis ou d'appel avec choix du jour et de l'heure |
+| `mail-entreprise.cjs` | les deux mails de la page Entreprises (celui de Samuel, celui du client) ; jamais servi au public |
 | `sf-formations.json` | liste lue par la recherche |
 
 Les pages HTML font foi : on les modifie directement. Une règle commune va dans la feuille commune, jamais recopiée page par page. Les scripts Python de `tools/` fabriquaient l'ancien design et s'arrêtent d'eux-mêmes (`tools/LISEZMOI.md`). `hiver.js`, `nav-glass.*`, `cartes-domaines.css`, `style-index.css`, `end-block.css` et les autres feuilles sans préfixe `sf` viennent de l'ancien site : ne pas les rappeler (`chatbot.js` et `video-formation.js` servent toujours).
@@ -56,7 +58,9 @@ Mesurée sur un vrai téléphone, 60 images par seconde. Aucun filtre SVG, aucun
 
 - Téléphone : **06 95 18 50 57**, lien `tel:+33695185057`. ⚠️ Jamais 06 95 18 **30** 57, c'est un faux numéro.
 - Horaires : du lundi au vendredi, 9 h à 19 h 30.
-- Formulaires : le texte des choix part tel quel dans la demande, ne jamais le changer sans regarder `server.js`. « Envoyé ! » ne s'affiche que si le serveur a accepté la demande ; sinon, le dire et garder la saisie.
+- OPCO : ne jamais promettre « aucune avance de frais » ; selon l'OPCO, il paie le centre directement ou rembourse l'entreprise.
+- Formation en individuel, ou en groupe pour les entreprises : ne plus écrire « 100 % individuel » pour tout le centre.
+- Formulaires : un champ nouveau est jeté par le serveur s'il n'est pas dans `SUBMISSION_LIMITS` (`server.js`). Le texte des choix part tel quel dans la demande, ne jamais le changer sans regarder `server.js`. « Envoyé ! » ne s'affiche que si le serveur a accepté la demande ; sinon, le dire et garder la saisie.
 - Certifications, prix, durées, CPF : jamais de mémoire, vérifier la source (skill). Une correction de contenu se reporte aussi dans la consigne de l'assistant, dans `server.js`.
 - Adresses des pages, balises de référencement et données structurées : à conserver.
 - `server.js` ne sert que certains types de fichiers ; `/sf-formations.json` est le seul `.json` public.

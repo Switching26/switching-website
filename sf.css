@@ -159,3 +159,4 @@ button.oo::after,button.ch::after{content:"";position:absolute;right:13px;top:50
 @media(min-width:760px){.be{gap:16px}.bi{border-radius:34px}.pks{grid-template-columns:1fr 1fr;gap:20px 40px}.bi.li1{padding:34px 36px}.bi.fa1{padding:28px 28px 28px}.bi.fa1 .ic{width:54px;height:54px}.bi.fa1 b{font-size:32px}.bi.fa1 p{font-size:16px}}
 @media(min-width:1000px){.be{grid-template-columns:repeat(12,minmax(0,1fr))}.bi.im.xl{grid-column:span 7;aspect-ratio:auto;min-height:420px}.bi.mv{grid-column:span 5;aspect-ratio:auto;min-height:420px}.bi.fa1{grid-column:span 4}.be.d2 .bi.fa1{grid-column:span 6}.be.d4 .bi.fa1{grid-column:span 3}.bi>img,.bi>video{position:absolute;inset:0}}
 @media(max-width:372px){.hd-f .bt{font-size:14.5px;padding:0 5px}.hd-f .tl{font-size:14.5px;padding-right:9px;gap:5px}.hd-f .tl i{width:34px;height:34px}}
+@media(min-width:1000px) and (max-width:1099px){.nv a{padding:0 11px;font-size:15px}}
