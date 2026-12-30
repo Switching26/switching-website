@@ -250,47 +250,52 @@
   var vv = window.visualViewport;
   var feuille = false, largeurVue = 0, hauteurPleine = 0, dernierBas = 0;
 
-  // Clavier d'Android : Chrome 159 annonce une hauteur visible trop grande. Il y laisse la barre de gestes
-  // (24 points, env(safe-area-inset-bottom) tombe à 0) et, après un défilement, la barre d'adresse revenue
-  // (56 points, 100lvh grandit d'autant). Chrome 145 était juste : 100lvh y diminuait de la barre de gestes.
-  // Erreur = barre de gestes d'avant le clavier + ce que 100lvh a gagné ou perdu depuis.
-  var sonde = document.createElement('i');
-  sonde.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;margin:0 0 env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
-  document.body.appendChild(sonde);
-  var android = /Android/.test(navigator.userAgent), bord = 0, hautSans = 0, largeSans = 0, vu = '', garde = 0;
+  // Clavier d'Android : par défaut Chrome 159 donne une hauteur visible fausse (barre de gestes, barre d'adresse
+  // ou barre du bas comptées de travers) et fait glisser l'écran sous la fenêtre. Assistant ouvert, on lui demande
+  // donc de réduire lui-même la page au-dessus du clavier : la mesure devient juste, dans toutes ses variantes.
+  var android = /Android/.test(navigator.userAgent), vue = document.querySelector('meta[name="viewport"]'), vueAvant = vue && vue.content;
+  var pageY = null, hautAvant = 0, vu = '', garde = 0;
+  function reduitPage() {
+    var c = vueAvant + (isOpen ? ',interactive-widget=resizes-content' : '');
+    if (android && vue && vue.content !== c) vue.content = c;
+  }
+  panel.addEventListener('pointerdown', reduitPage);
 
   function ecrit() { var a = document.activeElement; return panel.contains(a) && /TEXTAREA/.test(a.tagName); }
-  function mesures() { return vv ? [vv.height, vv.offsetTop, window.innerHeight, H.clientWidth, sonde.offsetHeight].join() : ''; }
-  function sousClavier() {
-    if (!vv || !android) return 0;
-    var l = H.clientWidth, h = sonde.offsetHeight;
-    if (window.innerHeight - vv.height * vv.scale < 100) {
-      var b = parseFloat(getComputedStyle(sonde).marginBottom) || 0, champ = ecrit();
-      if (b || !champ) bord = b;
-      if (!champ || largeSans !== l) { hautSans = h; largeSans = l; }
-      return 0;
-    }
-    var d = largeSans === l ? h - hautSans : 0;
-    return Math.abs(d) < 100 ? Math.max(0, bord + d) : bord;
-  }
-  // Chrome ne prévient pas toujours de sa dernière mesure : on relit tant qu'on écrit
-  function relitTantQuOnEcrit() {
+  function mesures() { return vv ? [vv.height, vv.offsetTop, window.innerHeight, H.clientWidth].join() : ''; }
+  // Au premier champ touché : retenir la place de la page, que Chrome déplace pour montrer le champ ;
+  // puis relire les mesures tant qu'on écrit, car il ne prévient pas toujours de la dernière
+  function debutEcrit() {
+    if (!android || !ecrit()) return;
+    if (pageY === null) { pageY = window.scrollY; hautAvant = window.innerHeight; }
     clearInterval(garde);
-    if (android) garde = setInterval(function() {
-      if (!isOpen || !ecrit()) clearInterval(garde);
-      else if (vu !== mesures()) suit();
+    garde = setInterval(function() {
+      if (!isOpen || !ecrit()) { clearInterval(garde); return; }
+      if (vu !== mesures()) suit();
+      remetPage();
     }, 250);
   }
+  // La page retrouve sa place, sauf si le visiteur l'a fait défiler lui-même
+  function remetPage() {
+    if (pageY === null) return;
+    var y = pageY;
+    if (window.innerHeight >= hautAvant - 90 && (!isOpen || !ecrit())) pageY = null;
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+  }
+  window.addEventListener('resize', function() { remetPage(); setTimeout(remetPage, 200); });
+  ['touchmove', 'wheel'].forEach(function(n) {
+    document.addEventListener(n, function(e) { if (!panel.contains(e.target) && !(isOpen && feuille)) pageY = null; }, { passive: true });
+  });
 
   function place() {
     var L = H.clientWidth;
     var zoome = vv && vv.scale > 1.05;
-    var vh = (vv && !zoome ? vv.height : window.innerHeight) - sousClavier();
+    var vh = vv && !zoome ? vv.height : window.innerHeight;
     var vt = vv && !zoome ? vv.offsetTop : 0;
     var auClavier = auDoigt() && ecrit();
     vu = mesures();
     // la hauteur sans clavier décide de la forme : elle ne change pas pendant qu'on écrit
-    if (L !== largeurVue || !auClavier) { largeurVue = L; hauteurPleine = Math.max(vh, auClavier ? window.innerHeight : 0); }
+    if (L !== largeurVue || !auClavier) { largeurVue = L; hauteurPleine = Math.max(vh, auClavier ? window.innerHeight : 0, auClavier && android ? screen.height * .8 : 0); }
     var clavier = auClavier && hauteurPleine - vh > 100;
     feuille = L < 700 || hauteurPleine < 480;
     var x, y, w, h;
@@ -326,7 +331,7 @@
       if (bas > 0) messagesEl.scrollTop += bas;
     }
   }
-  panel.addEventListener('focusin', function() { sousClavier(); unSeulChamp(); relitTantQuOnEcrit(); });
+  panel.addEventListener('focusin', function() { unSeulChamp(); debutEcrit(); });
   panel.addEventListener('focusout', function() { setTimeout(unSeulChamp, 0); });
 
   // Clavier, rotation, Fold qu'on plie ou déplie : la fenêtre suit, la lecture reste où elle était
@@ -657,6 +662,7 @@
   function ouvre() {
     if (isOpen) return;
     isOpen = true;
+    setTimeout(reduitPage, 650); // après l'ouverture, ou dès qu'on touche la fenêtre
     corps.getAnimations && corps.getAnimations().forEach(function(a) { a.cancel(); });
     panel.classList.remove('part', 'tenu');
     var tour = ++enCours;
@@ -698,6 +704,7 @@
   function ferme() {
     if (!isOpen) return;
     isOpen = false;
+    reduitPage();
     var tour = ++enCours;
     if (veille) { var v = veille; veille = null; v.onclose = null; v.destroy(); }
     var b = bulleVisible(), de = b && b.getBoundingClientRect();
