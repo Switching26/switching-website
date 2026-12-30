@@ -5,6 +5,7 @@ const fs = require('fs');
 const { isIP } = require('node:net');
 const initSqlJs = require('sql.js');
 const claudeCode = require('./ai-client.cjs');
+const garde = require('./assistant-garde.cjs');
 const { publicCompression, staticHeaders } = require('./static-delivery.cjs');
 const { createAudience } = require('./audience.cjs');
 const mailEntreprise = require('./mail-entreprise.cjs');
@@ -202,17 +203,9 @@ function cleanRateMap(map, windowMs) {
   }
 }
 
-// Rate limiting for chat: 10/min per IP + 60/min global
-const chatRateLimit = new Map();
-const chatRateGlobal = new Map();
-function checkChatRate(ip) {
-  return rateEntry(chatRateLimit, ip, 10, 60000) && rateEntry(chatRateGlobal, '*', 60, 60000);
-}
-// Clean up rate limit maps periodically
-setInterval(() => {
-  cleanRateMap(chatRateLimit, 60000);
-  cleanRateMap(chatRateGlobal, 60000);
-}, 300000);
+// L'assistant répond avec l'abonnement Claude de Samuel : usage plafonné par minute et par jour (assistant-garde.cjs).
+const limitesChat = garde.creerLimites();
+setInterval(() => limitesChat.menage(), 300000).unref();
 
 // Get a fresh access token from Google using the refresh token
 async function getAccessToken() {
@@ -458,7 +451,7 @@ async function sendEmails(data) {
   const entreprise = data.source === 'entreprise';
 
   // 1) Email to prospect
-  if (data.email) {
+  if (data.email && !data._sansAccuse) {
     console.log('  → Prospect email to:', data.email);
     promises.push(
       gmailSend(
@@ -1297,6 +1290,22 @@ app.get('/api/export', requireAdmin, (req, res) => {
   res.send(csv);
 });
 
+// ─── CHATBOT WATCH: a mail when the assistant stops answering (Samuel, 30/12/2026) ───
+// From 21 to 30/12/2026 every answer was refused and nobody knew. Only on the real site, never in tests.
+const mailVeille = require('./mail-veille.cjs');
+const ecrireVeille = (genre, x) => gmailSend(NOTIFY_EMAIL, mailVeille.objet(genre), mailVeille.corps(genre, { ...x, depuis: x.depuis && formatDateFR(new Date(x.depuis)) }));
+const veille = ORIGIN_TOKEN && gmailReady && claudeCode.configured() ? garde.creerVeille({
+  essayer: () => claudeCode.complete([{ role: 'user', content: 'Réponds seulement : OK' }], 'Contrôle automatique du site. Réponds seulement OK.'),
+  prevenir: async (genre, x) => { console.warn('Assistant watch:', genre, x.raison || ''); await ecrireVeille(genre, x); },
+}) : null;
+veille?.demarrer();
+let plafondSignale = 0;
+function alerterPlafond() {
+  if (!veille || Date.now() - plafondSignale < 86400000) return;
+  plafondSignale = Date.now();
+  ecrireVeille('plafond', { limite: garde.LIMITES.jour }).catch(err => console.error('Assistant cap mail:', err.message));
+}
+
 // ─── CHATBOT ENDPOINT (simple JSON — no SSE, no streaming) ───
 app.post('/api/chat', async (req, res) => {
   if (!claudeCode.configured()) {
@@ -1305,20 +1314,27 @@ app.post('/api/chat', async (req, res) => {
   // The client IP is trusted only through the authenticated Cloudflare origin.
   // Keep a global limit as well, for abuse from multiple addresses.
   const ip = visitorIp(req);
-  if (!checkChatRate(ip)) {
-    return res.status(429).json({ error: 'Trop de messages. Réessayez dans une minute.' });
-  }
-  const { messages, visitor_id, conversation_id, page } = req.body;
-  if (!messages || !Array.isArray(messages) || messages.length === 0) {
-    return res.status(400).json({ error: 'Messages requis' });
-  }
-
-  if (messages.length > 80 || messages.some(m => !m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || m.content.length > 8000) || JSON.stringify(messages).length > 100000) {
+  // JSON only: a form posted from another website cannot make its visitors' browsers talk to the assistant.
+  if (!req.is('application/json')) return res.status(415).json({ error: 'Format non pris en charge' });
+  const { messages, conversation_id } = req.body;
+  const visitor_id = garde.visiteur(req.body.visitor_id);
+  const page = typeof req.body.page === 'string' ? req.body.page.slice(0, 120) : null;
+  if (!garde.conversationValide(messages)) {
     return res.status(400).json({ error: 'Conversation trop longue ou invalide.' });
+  }
+  const limite = limitesChat.passer(ip);
+  if (limite) {
+    console.warn('Chat limit reached:', limite);
+    if (limite === 'jour') alerterPlafond();
+    return res.status(429).json({ error: 'Trop de messages. Réessayez plus tard ou utilisez le formulaire de contact.' });
   }
 
   // Get or create conversation
-  let convId = conversation_id || null;
+  // A visitor only continues their own conversation: the number alone (57, 58…) is easy to guess.
+  let convId = garde.conversationDuVisiteur(conversation_id, visitor_id, id => {
+    const row = db.exec('SELECT visitor_id FROM conversations WHERE id = ?', [id]);
+    return row.length ? row[0].values[0][0] : null;
+  });
   const now = new Date().toISOString();
 
   if (!convId) {
@@ -1418,6 +1434,9 @@ app.post('/api/chat', async (req, res) => {
         // Same bot filter as the plain form: the visitor still sees the normal
         // end of conversation, but nothing is stored or mailed.
         const reason = botReason(data) || (isRepeatLead(data) ? 'repeat' : null);
+        // Same cap as the forms: beyond it the request is still kept and sent to us, but no more
+        // confirmation leaves our mailbox towards an address typed by the visitor.
+        const sansAccuse = !rateEntry(submitRateLimit, ip, 5, 600000) || !rateEntry(submitRateGlobal, '*', 30, 600000);
         if (reason) {
           console.warn('Chatbot lead ignored (' + reason + ') for conversation', convId);
           db.run('UPDATE conversations SET status = ? WHERE id = ?', ['completed', convId]);
@@ -1436,7 +1455,7 @@ app.post('/api/chat', async (req, res) => {
         // Get conversation transcript for admin email
         const transcriptRows = db.exec('SELECT role, content FROM chat_messages WHERE conversation_id = ? ORDER BY id ASC', [convId]);
         const transcript = transcriptRows.length ? transcriptRows[0].values.map(r => ({ role: r[0], content: r[1] })) : [];
-        sendEmails({ ...data, source: 'chatbot', _transcript: transcript })
+        sendEmails({ ...data, source: 'chatbot', _transcript: transcript, _sansAccuse: sansAccuse })
           .then(() => console.log('Chatbot emails sent for:', data.prenom, data.nom))
           .catch(err => console.error('Chatbot email error:', err.message));
         result.submit = data;
@@ -1448,6 +1467,7 @@ app.post('/api/chat', async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('Chat API error:', err.message, '| status:', err?.status, '| type:', err?.constructor?.name);
+    veille?.visiteurSansReponse();
     res.status(503).json({ error: 'L’assistant est momentanément indisponible. Réessayez ou utilisez le formulaire de contact.' });
   }
 });

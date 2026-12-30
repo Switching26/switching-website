@@ -33,6 +33,7 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 | `sf-entreprise.*` | page Entreprises : lieux, scène des équipes, demande de devis ou d'appel avec choix du jour et de l'heure |
 | `mail-entreprise.cjs` | les deux mails de la page Entreprises (celui de Samuel, celui du client) ; jamais servi au public |
 | `chatbot.js` | l'assistant « Une question ? » : style, structure et logique ; chargé par `sf.js` au premier toucher, augmenter son `?v=` dans `sf.js` à chaque retouche |
+| `assistant-garde.cjs`, `mail-veille.cjs` | garde-fous de l'assistant (messages plafonnés par minute et par jour, conversation réservée à son visiteur) et veille : une question toutes les heures, mail à contact@ quand il ne répond plus. L'abonnement Claude de Samuel est derrière : ne jamais retirer ces limites |
 | `sf-formations.json` | liste lue par la recherche |
 | `compteur.js`, `visites.cjs` | compteur de visites, appelé par `sf.js` (détail : `AUDIENCE.md`) |
 
@@ -75,6 +76,6 @@ Copier la page actuelle la plus proche, remplacer tout le contenu, les balises d
 
 1. Aperçu à Samuel et son GO pour tout ce qui se voit.
 2. Pages touchées regardées à 360, 443, 1088 et 1440 de large : rien ne déborde, aucune erreur, liens bons, formulaires et menu essayés sans créer de vraie demande.
-3. `node test-static-delivery.cjs`, `test-audience.cjs`, `test-ai-client.cjs`, `test-origin-protection.cjs`.
+3. `node test-static-delivery.cjs`, `test-audience.cjs`, `test-ai-client.cjs`, `test-origin-protection.cjs`, `test-assistant-garde.cjs`.
 4. `git fetch` : reprendre le travail des autres agents, n'envoyer que ses propres fichiers, jamais `push --force`.
 5. Après l'envoi : attendre le succès de Railway, puis vérifier sur `www`.
