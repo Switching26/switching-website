@@ -30,6 +30,7 @@ const attendre = () => new Promise(x => setTimeout(x, 20));
   vue({ ip: '82.0.0.1' }); vue({ ip: '2a01:e0a:1:2:aaaa::9' }); vue({ ip: '37.1.1.1', h: { cookie: 'x=1; sf_moi=' + v.codeMoi } });
   vue({ ip: '37.2.2.2' }); assert.equal(lire('stats', {}).visites, 2); lire('direct', {}, '37.2.2.2'); s = lire('stats', {}); assert.equal(s.visites, 1); assert.equal(s.moi, 4);
   assert.equal(appel('/api/visites/moi', { q: { c: 'faux' } }).code, 404); assert.match(appel('/api/visites/moi', { ip: '37.3.3.3', q: { c: v.codeMoi } }).tete['Set-Cookie'], /sf_moi=.*HttpOnly; Secure/);
+  assert.equal(appel('/api/visites/lien').code, 401); assert.equal(lire('lien', {}).chemin, '/api/visites/moi?c=' + v.codeMoi); assert.equal(s.depuis, '2026-12-30');
   // IPv6 : même box, fin d'adresse changée = une personne. Signal « ne pas suivre » : compté, sans adresse.
   vue({ ip: '2a01:cb00:1:1::a' }); vue({ ip: '2a01:cb00:1:1:ffff::b' }); assert.equal(lire('stats', {}).visites, 2);
   vue({ ip: '91.1.1.1', h: { 'sec-gpc': '1', 'cf-ipcountry': 'FR' } }); vue({ ip: '91.1.1.1', h: { 'sec-gpc': '1' } }); assert.equal(lire('stats', {}).visites, 3);

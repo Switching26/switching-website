@@ -194,7 +194,7 @@ function createVisites({ dossier, sitemap, token, maison = '', garderIpJours = 3
   }
   function stats(req, res) {
     const ok = /^\d{4}-\d{2}-\d{2}$/, a = ok.test(req.query.a) ? req.query.a : jourParis(now()), de = ok.test(req.query.de) ? req.query.de : jourParis(now() - 29 * JOUR);
-    const r = { de, a, visites: 0, robots: 0, moi: 0, jours: {}, heures: Array(24).fill(0), sources: {}, pages: {}, entrees: {}, appareils: {}, pays: {}, villes: {}, duree_moyenne: 0 };
+    const r = { de, a, depuis: [...jours.keys()].sort()[0] || null, visites: 0, robots: 0, moi: 0, jours: {}, heures: Array(24).fill(0), sources: {}, pages: {}, entrees: {}, appareils: {}, pays: {}, villes: {}, duree_moyenne: 0 };
     const plus = (o, x) => { if (x) o[x] = (o[x] || 0) + 1; }; let s = 0;
     for (const j of [...jours.keys()].sort()) {
       if (j < de || j > a) continue;
@@ -221,7 +221,7 @@ function createVisites({ dossier, sitemap, token, maison = '', garderIpJours = 3
   }
   function brancher(app) {
     app.post('/api/v', recevoir); app.get('/api/visites/moi', marquer);
-    app.get('/api/visites/direct', acces, direct); app.get('/api/visites/stats', acces, stats); app.get('/api/visites/jour', acces, jour);
+    app.get('/api/visites/direct', acces, direct); app.get('/api/visites/lien', acces, (req, res) => res.json({ chemin: '/api/visites/moi?c=' + codeMoi })); app.get('/api/visites/stats', acces, stats); app.get('/api/visites/jour', acces, jour);
   }
   return { brancher, flush, purger, codeMoi, close() { timers.forEach(clearInterval); flush(); } };
 }
