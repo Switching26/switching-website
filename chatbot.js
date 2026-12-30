@@ -1,11 +1,13 @@
 (function() {
   'use strict';
+  if (window.sfAssistant) return;
 
-  /* ═══ Assistant Switching Formation — « Orbe » (19/11/2026, choix Samuel) ═══
-     Bulle vivante, sans émojis, champ de saisie en textarea : Chrome Android
-     n'affiche plus sa barre clé / carte / position au-dessus du clavier
-     (prouvé sur Samsung le 19/11/2026 ; un <input> l'affichait malgré
-     autocomplete="off"). Ne pas revenir à un <input> pour les champs du chat. */
+  /* ═══ Assistant Switching Formation (refait le 30/12/2026, dans le style du site) ═══
+     Chargé au premier toucher de la pastille « Une question ? » (#sfqc) par sf.js.
+     - Sur téléphone (et Fold fermé, téléphone couché) : une feuille qui monte du bas, comme la fenêtre de devis.
+       Sur grand écran : une fenêtre qui sort de la pastille. La place vient de l'écran VISIBLE (clavier compris).
+     - Les champs restent des <textarea> : avec un <input>, Chrome Android affiche sa barre clé / carte / position.
+     - Seuls transform, opacity et clip-path sont animés ; aucun flou. */
 
   /* ─── Constants ─── */
   var MAX_MESSAGES = 20;
@@ -41,189 +43,127 @@
   } catch(e) {}
 
   var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var isTouch = window.matchMedia && matchMedia('(hover: none)').matches;
+  var COURBE = 'cubic-bezier(.32,.72,0,1)';
+  var H = document.documentElement;
+  var pastille = document.getElementById('sfqc');
+  function auDoigt() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
 
-  /* ─── Inject CSS ─── */
   var style = document.createElement('style');
-  style.textContent = `
-/* ── Orbe vivante ── */
-.sfc-orb{--s:112px;position:relative;width:var(--s);height:var(--s);flex:none;border-radius:50%;isolation:isolate;animation:sfc-breath 5.5s ease-in-out infinite}
-.sfc-orb-in{position:absolute;inset:0;border-radius:50%;overflow:hidden;
-  background:radial-gradient(circle at 50% 55%,#F2FCFC 0%,#E3EEFF 55%,#ECE6FF 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),inset 0 calc(var(--s)*-.12) calc(var(--s)*.22) rgba(59,130,246,.28),inset 0 calc(var(--s)*.06) calc(var(--s)*.14) rgba(255,255,255,.9);
-  animation:sfc-wob 7s ease-in-out infinite}
-.sfc-orb-in i{position:absolute;inset:-28%;border-radius:50%;will-change:transform}
-.sfc-orb-in i:nth-child(1){background:radial-gradient(circle at 32% 36%,rgba(16,171,175,.95) 0,rgba(16,171,175,.55) 14%,rgba(16,171,175,0) 36%);animation:sfc-spin 6.5s linear infinite}
-.sfc-orb-in i:nth-child(2){background:radial-gradient(circle at 68% 62%,rgba(59,130,246,.92) 0,rgba(59,130,246,.5) 15%,rgba(59,130,246,0) 38%);animation:sfc-spin 8.5s linear infinite reverse}
-.sfc-orb-in i:nth-child(3){background:radial-gradient(circle at 58% 28%,rgba(139,92,246,.8) 0,rgba(139,92,246,.35) 14%,rgba(139,92,246,0) 34%);animation:sfc-spin 10.5s linear infinite}
-.sfc-orb-in i:nth-child(4){background:radial-gradient(circle at 36% 72%,rgba(61,200,201,.85) 0,rgba(61,200,201,.3) 15%,rgba(61,200,201,0) 33%);animation:sfc-spin 12.5s linear infinite reverse}
-.sfc-orb-in i:nth-child(5){background:radial-gradient(circle at 74% 34%,rgba(244,63,94,.38) 0,rgba(244,63,94,0) 26%);animation:sfc-spin 15s linear infinite}
-.sfc-orb-in::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:2;
-  background:radial-gradient(circle at 33% 26%,rgba(255,255,255,.95) 0,rgba(255,255,255,.55) 9%,rgba(255,255,255,0) 26%),radial-gradient(circle at 70% 82%,rgba(255,255,255,.35) 0,rgba(255,255,255,0) 22%)}
-.sfc-orb::before{content:"";position:absolute;inset:-34%;border-radius:50%;z-index:-1;
-  background:radial-gradient(circle,rgba(16,171,175,.30) 0,rgba(59,130,246,.18) 38%,rgba(139,92,246,0) 66%);animation:sfc-halo 5.5s ease-in-out infinite}
-.sfc-orb.sfc-sm{--s:30px;animation:none}
-.sfc-orb.sfc-sm::before{inset:-22%;opacity:.55;animation:none}
-.sfc-orb.sfc-xs{--s:22px;animation:none}
-.sfc-orb.sfc-xs::before{display:none}
-.sfc-ring{position:absolute;inset:-4px;border-radius:50%;z-index:3;opacity:0;transition:opacity .3s;
-  background:conic-gradient(from 0deg,transparent 0 55%,#10ABAF 80%,#3B82F6 92%,transparent 100%);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
-  animation:sfc-spin 1s linear infinite}
-.sfc-orb.sfc-busy .sfc-ring{opacity:1}
-.sfc-fly{position:fixed;z-index:10000;pointer-events:none;transform-origin:0 0;animation:none;transition:transform .62s cubic-bezier(.65,0,.25,1)}
-@keyframes sfc-spin{to{transform:rotate(360deg)}}
-@keyframes sfc-breath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
-@keyframes sfc-wob{0%,100%{transform:scale(1,1)}25%{transform:scale(1.03,.97)}50%{transform:scale(.98,1.02)}75%{transform:scale(1.02,.98)}}
-@keyframes sfc-halo{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
-@keyframes sfc-up{to{opacity:1;transform:none}}
+  style.textContent = `/* Feuille sur téléphone, fenêtre sur grand écran : la place est calculée par place(), jamais par une largeur fixe. */
+.sf-chat-bubble{display:none!important}
+.ia-o .qc{opacity:0!important;visibility:hidden!important;transition:none!important}
+.sf-chat-backdrop{position:fixed;inset:0;z-index:9996;background:rgba(29,29,31,.42);opacity:0;visibility:hidden;touch-action:none;transition:opacity .3s,visibility 0s .3s}
+.sf-chat-backdrop.ouvert{opacity:1;visibility:visible;transition:opacity .4s}
+.sf-chat-panel{position:fixed;z-index:9997;left:0;top:0;visibility:hidden;outline:0;color:var(--ink);font:400 16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;text-align:left;-webkit-tap-highlight-color:transparent}
+.sf-chat-panel *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.sf-chat-panel.ouvert{visibility:visible}
+.ia-corps{position:absolute;inset:0;overflow:hidden;background:#fff;border-radius:32px;container-type:size}
+.ia-ombre{position:absolute;inset:0;border-radius:32px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 30px 80px -24px rgba(0,0,0,.36);opacity:0;transition:opacity .18s}
+.ouvert .ia-ombre{opacity:1;transition:opacity .3s .22s}
+.part .ia-ombre{opacity:0;transition:opacity .1s}
+.ia-barre{display:none;position:absolute;left:50%;top:-15px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#fff}
+.feuille{transform:translateY(calc(100% + 30px));transition:transform .34s cubic-bezier(.4,0,.7,1),visibility 0s .34s}
+.feuille.ouvert{transform:none;transition:transform .5s var(--ap)}
+.feuille.tenu{transition:none}
+.feuille .ia-corps{border-radius:32px 32px 0 0}.feuille .ia-ombre{display:none}.feuille:not(.clavier) .ia-barre{display:block}
 
-/* ── Pastille d'ouverture ── */
-.sf-chat-bubble{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:11px;
-  padding:7px 20px 7px 7px;border:0;border-radius:999px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:#0F172A;
-  box-shadow:0 18px 40px -12px rgba(15,23,42,.38),0 0 0 1px rgba(15,23,42,.05);
-  transition:transform .45s cubic-bezier(.16,1,.3,1),box-shadow .45s cubic-bezier(.16,1,.3,1),opacity .3s;animation:sfc-pillIn .8s cubic-bezier(.16,1,.3,1) .4s both}
-.sf-chat-bubble:hover{transform:translateY(-3px);box-shadow:0 24px 48px -14px rgba(15,23,42,.42),0 0 0 1px rgba(15,23,42,.06)}
-.sf-chat-bubble:active{transform:scale(.95);transition-duration:.12s}
-.sf-chat-bubble .sfc-orb{--s:40px;animation:sfc-breath 4s ease-in-out infinite}
-.sf-chat-bubble .sfc-orb::before{inset:-26%}
-.sf-chat-pill-t{display:flex;flex-direction:column;gap:2px}
-.sf-chat-pill-t b{font:600 14.5px/1.15 "Poppins",sans-serif;color:#0F172A}
-.sf-chat-pill-t small{display:flex;align-items:center;gap:6px;font-family:"Almarai",sans-serif;font-size:11.5px;line-height:1.3;color:#64748B}
-.sf-chat-pill-t small i{width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.16)}
-.sf-chat-bubble.sf-chat-active{animation:none;opacity:0;transform:scale(.6);pointer-events:none}
-@keyframes sfc-pillIn{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+/* La bulle : le même dessin que sur la pastille du site, deux calques qui tournent */
+.sfc-orb{--s:112px;position:relative;display:block;width:var(--s);height:var(--s);flex:none;border-radius:50%}
+.sfc-orb-in{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#b9a7f3}
+.sfc-orb-in i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 70% 75%,#7fe0d8,transparent 55%),radial-gradient(circle at 25% 70%,#8fb4ff,transparent 60%);animation:sfc-tour 11s linear infinite}
+.sfc-orb-in i+i{background:radial-gradient(circle at 74% 26%,rgba(127,224,216,.75),transparent 46%);animation-duration:17s;animation-direction:reverse}
+.sfc-orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 8%,transparent 34%)}
+.sfc-busy .sfc-orb-in{animation:sfc-tour 1.25s linear infinite}.sfc-busy{animation:sfc-bat 1.25s ease-in-out infinite}
+.sfc-vol{position:fixed!important;z-index:9999;pointer-events:none;transform-origin:0 0}
+@keyframes sfc-tour{to{transform:rotate(360deg)}}
+@keyframes sfc-bat{0%,100%{transform:scale(1)}50%{transform:scale(.84)}}
 
-/* ── Fenêtre ── */
-.sf-chat-backdrop{display:none;position:fixed;inset:0;z-index:9996;background:rgba(15,23,42,.32);backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);opacity:0;pointer-events:none;transition:opacity .4s cubic-bezier(.16,1,.3,1)}
-.sf-chat-backdrop.sf-chat-backdrop-visible{opacity:1;pointer-events:auto}
-.sf-chat-panel{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9997;width:400px;height:min(660px,calc(100vh - 48px));
-  display:flex;flex-direction:column;overflow:hidden;background:#fff;border-radius:28px;container-type:size;font-family:"Almarai",sans-serif;color:#1E293B;
-  box-shadow:0 40px 90px -20px rgba(15,23,42,.38),0 0 0 1px rgba(15,23,42,.06);
-  opacity:0;transform:translateY(18px) scale(.92);transform-origin:100% 100%;pointer-events:none;
-  transition:opacity .32s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1)}
-.sf-chat-panel.sf-chat-visible{opacity:1;transform:none;pointer-events:auto}
-.sf-chat-panel *{box-sizing:border-box}
+/* Haut : deux éléments qui flottent, aucune barre */
+.sf-chat-header{position:absolute;z-index:3;left:14px;right:14px;top:14px;display:flex;align-items:center;pointer-events:none}
+.sf-chat-header::before{content:"";position:absolute;left:-14px;right:-14px;top:-14px;height:78px;background:linear-gradient(rgba(255,255,255,.96) 22%,rgba(255,255,255,0));opacity:0;transition:opacity .25s}.sf-chat-header.sfc-sc::before{opacity:1}
+.sf-chat-header-pill,.sf-chat-header-close{position:relative;pointer-events:auto;height:46px;border-radius:23px;background:#fff;box-shadow:var(--omb)}
+.sf-chat-header-pill{display:flex;align-items:center;gap:10px;padding:0 18px 0 8px;font-weight:600;font-size:16px;letter-spacing:-.02em;white-space:nowrap;transition:opacity .25s,transform .45s var(--ap)}
+.sf-chat-header-pill .sfc-orb{--s:30px}
+.sfc-welcome .sf-chat-header-pill{opacity:0;transform:translateX(-8px);pointer-events:none}
+.sf-chat-header-close{width:46px;margin-left:auto;display:grid;place-items:center;transition:transform .35s var(--ap)}
+.sf-chat-header-close svg{width:18px;height:18px;stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}
+.sf-chat-header-close:active{transform:scale(1.05)}
 
-.sf-chat-header{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:12px 12px 0;pointer-events:none}
-.sf-chat-header::before{content:"";position:absolute;left:0;right:0;top:0;height:84px;background:linear-gradient(#fff 34%,rgba(255,255,255,0));opacity:0;transition:opacity .3s}
-.sf-chat-header.sfc-sc::before{opacity:1}
-.sf-chat-header-pill,.sf-chat-header-close{position:relative;pointer-events:auto;background:#fff;box-shadow:0 0 0 .5px rgba(15,23,42,.1),0 10px 26px -12px rgba(15,23,42,.34)}
-.sf-chat-header-pill{display:flex;align-items:center;gap:10px;height:46px;padding:0 17px 0 7px;border-radius:23px;transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.34,1.56,.64,1)}
-.sf-chat-header .sfc-orb{transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.34,1.56,.64,1)}
-.sf-chat-panel.sfc-welcome .sf-chat-header-pill{opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none}
-.sf-chat-header-title{font:600 15px/1.15 "Poppins",sans-serif;color:#0F172A;letter-spacing:-.01em;white-space:nowrap}
-.sf-chat-header-status{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12px;line-height:1.2;color:#64748B}
-.sf-chat-header-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;animation:sfc-dot 2.4s ease-in-out infinite}
-@keyframes sfc-dot{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.35)}50%{box-shadow:0 0 0 4px rgba(34,197,94,0)}}
-.sf-chat-header-close{width:46px;height:46px;flex:none;margin-left:auto;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
-.sf-chat-header-close:active{transform:scale(.9)}
-.sf-chat-header-close svg{width:18px;height:18px;stroke:#0F172A;stroke-width:2;fill:none;stroke-linecap:round}
-
-.sf-chat-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:76px 18px 18px;display:flex;flex-direction:column;gap:14px}
-.sf-chat-messages::-webkit-scrollbar{width:0}
+.sf-chat-messages{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:80px 20px calc(var(--bas,76px) + 22px);display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+.sf-chat-messages::-webkit-scrollbar{display:none}
+.sf-chat-messages>*{width:100%;max-width:620px;margin-left:auto;margin-right:auto;flex:none}
 
 /* Accueil */
-.sfc-welcome .sf-chat-messages{padding-top:20px}
-.sfc-hero{flex:1;display:flex;flex-direction:column;min-height:100%;padding-top:4px}
-.sfc-hero-top{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 6px 22px}
-.sfc-hero .sfc-orb{margin-bottom:26px}
-.sfc-h1{font:600 27px/1.18 "Poppins",sans-serif;color:#0F172A;letter-spacing:-.025em}
-.sfc-h2{margin-top:4px;font:600 21px/1.28 "Poppins",sans-serif;letter-spacing:-.02em;
-  background:linear-gradient(100deg,#0F172A 0%,#334155 40%,#10ABAF 62%,#3B82F6 80%,#334155 100%);background-size:240% 100%;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sfc-h2In .9s cubic-bezier(.16,1,.3,1) .35s both,sfc-sheen 7s ease-in-out 1.6s infinite}
-@keyframes sfc-h2In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes sfc-sheen{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
-.sfc-lead{margin-top:10px;font-size:14px;line-height:1.5;color:#64748B}
-.sfc-w{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(8px);animation:sfc-wIn .7s cubic-bezier(.16,1,.3,1) forwards}
-@keyframes sfc-wIn{to{opacity:1;filter:none;transform:none}}
-.sfc-sug-h{padding:0 4px 8px;font:600 15px/1 "Poppins",sans-serif;color:#64748B}
-.sfc-sug{display:flex;flex-direction:column;gap:4px}
-.sfc-s{display:flex;align-items:center;gap:13px;width:100%;padding:9px 12px 9px 9px;border:0;border-radius:18px;background:transparent;cursor:pointer;text-align:left;font:600 15px/1.25 "Poppins",sans-serif;color:#0F172A;letter-spacing:-.01em;
-  opacity:0;transform:translateY(10px);animation:sfc-up .6s cubic-bezier(.16,1,.3,1) forwards;transition:background .25s}
-.sfc-s:hover{background:#F3F5F8}
-.sfc-s:active{transform:scale(.98)}
-.sfc-s-ic{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:#F3F5F8;transition:background .3s cubic-bezier(.16,1,.3,1),transform .3s cubic-bezier(.16,1,.3,1)}
-.sfc-s-ic svg{width:19px;height:19px;stroke:#0F172A;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
-.sfc-s:hover .sfc-s-ic{background:#0F172A;transform:rotate(-6deg)}
-.sfc-s:hover .sfc-s-ic svg{stroke:#fff}
-.sfc-s-lb{flex:1}
-.sfc-s-ar{width:16px;height:16px;flex:none;stroke:#94A3B8;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.16,1,.3,1),stroke .3s}
-.sfc-s:hover .sfc-s-ar{transform:translateX(3px);stroke:#0F172A}
+.sfc-welcome .sf-chat-messages{padding-top:66px}
+.sfc-hero{flex:1 0 auto!important;display:flex;flex-direction:column}
+.sfc-hero-top{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 4px 26px}
+.sfc-hero .sfc-orb{--s:clamp(64px,17cqh,132px);margin:0 0 clamp(16px,3.4cqh,28px) -4px}
+.sfc-h1{font-weight:600;font-size:34px;line-height:1.08;letter-spacing:-.045em;text-wrap:balance}
+.sfc-h1 span{display:block;color:var(--gr)}.sfc-h1 b{font-weight:inherit;white-space:nowrap}
+.sfc-lead{margin-top:14px;max-width:24em;font-size:17px;line-height:1.42;color:var(--gr);text-wrap:pretty}
+.sfc-sug{display:grid;gap:8px}
+.sfc-s{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 18px;border-radius:20px;background:var(--chf);font-weight:500;font-size:17px;line-height:1.2;letter-spacing:-.018em;transition:background .3s,transform .35s var(--ap)}
+.sfc-s svg{width:22px;height:22px;flex:none;stroke:var(--ink);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sfc-s span{flex:1}.sfc-s .sfc-s-ar{width:17px;height:17px;stroke:#8e8e93;stroke-width:2;transition:transform .35s var(--ap)}
+.sfc-s:active{transform:scale(1.015);background:#eaeaee}
 
 /* Messages */
-.sf-chat-msg-bot{max-width:94%;font-size:15px;line-height:1.62;color:#1E293B;word-wrap:break-word}
-.sf-chat-msg-bot strong,.sf-chat-msg-bot b{color:#0F172A;font-weight:700}
-.sf-chat-msg-bot a{color:#0F172A;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.sf-chat-msg-bot .sfc-tw{display:inline;opacity:0;animation:sfc-twIn .45s cubic-bezier(.16,1,.3,1) forwards}
-@keyframes sfc-twIn{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
-.sf-chat-msg-user{align-self:flex-end;max-width:84%;padding:11px 16px;border-radius:22px 22px 7px 22px;background:#F3F5F8;color:#0F172A;font-size:15px;line-height:1.5;word-wrap:break-word;white-space:pre-wrap;
-  transform-origin:100% 100%;animation:sfc-bubIn .5s cubic-bezier(.34,1.56,.64,1) both}
-@keyframes sfc-bubIn{from{opacity:0;transform:translateY(10px) scale(.88)}to{opacity:1;transform:none}}
-.sf-chat-error{color:#B91C1C}
-.sf-chat-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:-2px}
-.sf-chat-btn{border:0;border-radius:999px;padding:10px 15px;background:#fff;color:#0F172A;font:600 14px/1.2 "Poppins",sans-serif;cursor:pointer;letter-spacing:-.005em;text-align:left;
-  box-shadow:0 0 0 1px rgba(15,23,42,.12),0 4px 10px -8px rgba(15,23,42,.3);opacity:0;transform:translateY(8px) scale(.96);animation:sfc-up .5s cubic-bezier(.16,1,.3,1) forwards;transition:background .2s,color .2s,box-shadow .2s}
-.sf-chat-btn:hover{background:#0F172A;color:#fff;box-shadow:0 0 0 1px #0F172A,0 8px 18px -8px rgba(15,23,42,.5)}
-.sf-chat-btn:active{transform:scale(.95)}
-.sf-chat-typing{display:flex;align-items:center;gap:10px;font-size:13.5px;opacity:0;transform:translateY(6px);animation:sfc-up .4s cubic-bezier(.16,1,.3,1) both}
-.sfc-typing-t{font-weight:700;background:linear-gradient(90deg,#94A3B8 0%,#94A3B8 35%,#0F172A 50%,#94A3B8 65%,#94A3B8 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sfc-shim 1.6s linear infinite}
-@keyframes sfc-shim{from{background-position:100% 0}to{background-position:-50% 0}}
-.sf-chat-inline-input{padding:14px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgba(15,23,42,.09),0 12px 28px -18px rgba(15,23,42,.35);opacity:0;transform:translateY(8px);animation:sfc-up .5s cubic-bezier(.16,1,.3,1) forwards}
-.sf-chat-inline-label{display:block;margin:0 0 9px 2px;font:600 13px/1.2 "Poppins",sans-serif;color:#0F172A}
-.sf-chat-inline-row{display:flex;gap:8px;align-items:center}
-.sf-chat-inline-field{flex:1;min-width:0;height:46px;padding:12px 14px;border:0;border-radius:14px;background:#F3F5F8;font:400 16px/22px "Almarai",sans-serif;color:#0F172A;outline:none;resize:none;overflow:hidden;white-space:nowrap;transition:box-shadow .2s,background .2s}
-.sf-chat-inline-field:focus{background:#fff;box-shadow:0 0 0 1.5px #0F172A}
-.sf-chat-inline-field::placeholder{color:#94A3B8}
-.sf-chat-success{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#ECFDF5,#F0FDFA);color:#065F46;font:600 14px/1.35 "Poppins",sans-serif;animation:sfc-bubIn .6s cubic-bezier(.34,1.56,.64,1) both}
-.sf-chat-success svg{width:30px;height:30px;flex:none}
-.sf-chat-success circle{fill:#10B981}
-.sf-chat-success path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;animation:sfc-draw .5s cubic-bezier(.16,1,.3,1) .35s forwards}
-@keyframes sfc-draw{to{stroke-dashoffset:0}}
+.sf-chat-msg-bot{overflow-wrap:break-word;font-size:17px;line-height:1.5}
+.sf-chat-msg-bot strong{font-weight:600}
+.sf-chat-msg-bot a{color:var(--ac);font-weight:500}
+.sf-chat-msg-bot .sfc-tw{opacity:0;animation:sfc-mot .32s ease-out forwards}
+@keyframes sfc-mot{to{opacity:1}}
+.sf-chat-msg-user{display:flex;justify-content:flex-end;transform-origin:100% 100%}
+.sf-chat-msg-user>span{max-width:84%;padding:11px 17px;border-radius:23px;background:var(--chf);font-size:17px;line-height:1.4;overflow-wrap:break-word;white-space:pre-wrap}
+.sf-chat-msg-user.neuf{animation:sfc-part .42s var(--ap) both}
+@keyframes sfc-part{from{opacity:0;transform:translateY(26px)}}
+@keyframes sfc-vient{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sf-chat-error{color:#b3261e}
+.sf-chat-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.sf-chat-btn{min-height:46px;padding:10px 19px;border-radius:23px;background:color-mix(in srgb,var(--ac) 11%,#fff);color:#07585b;font-weight:500;font-size:16px;line-height:1.25;opacity:0;animation:sfc-vient .42s var(--ap) forwards;transition:background .3s}
+.sf-chat-btn:active{background:color-mix(in srgb,var(--ac) 20%,#fff)}
+.sf-chat-typing{display:flex;align-items:center;min-height:34px;padding-left:2px;animation:sfc-vient .35s var(--ap) both}
+.sf-chat-typing .sfc-orb{--s:28px}
+.sf-chat-inline-input{padding:18px;border-radius:26px;background:var(--pn);opacity:0;animation:sfc-vient .45s var(--ap) forwards}
+.sf-chat-inline-label{display:block;margin:0 0 10px 4px;font-weight:500;font-size:16px;line-height:1.3}
+.sf-chat-inline-row{position:relative;display:flex}
+.sf-chat-inline-field{display:block;flex:1;min-width:0;width:100%;height:54px;padding:15px 58px 15px 18px;border:0;outline:0;border-radius:27px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05);font:400 17px/24px Inter,sans-serif;letter-spacing:-.011em;color:var(--ink);resize:none;overflow:hidden;white-space:nowrap;transition:box-shadow .35s}
+.sf-chat-inline-field:focus{box-shadow:var(--omb)}
+.sf-chat-inline-submit{position:absolute;right:7px;top:7px}
+.sf-chat-success{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:26px;background:var(--pn);font-weight:500;font-size:17px;line-height:1.3;animation:sfc-vient .45s var(--ap) both}
+.sf-chat-success svg{width:34px;height:34px;flex:none}
+.sf-chat-success circle{fill:var(--ac)}
+.sf-chat-success path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;animation:sfc-trait .4s .35s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes sfc-trait{to{stroke-dashoffset:0}}
 
-/* Saisie */
-.sf-chat-panel,.sf-chat-panel *{-webkit-tap-highlight-color:transparent}.sf-chat-panel input:-webkit-autofill,.sf-chat-panel textarea:-webkit-autofill{-webkit-text-fill-color:#0F172A;box-shadow:inset 0 0 0 60px #F3F5F8;transition:background-color 99999s}
-.sf-chat-input-area{position:relative;z-index:3;flex-shrink:0;padding:8px 14px 14px;background:#fff}
-.sf-chat-input-area::before{content:"";position:absolute;left:0;right:0;top:-22px;height:22px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
-@property --sfc-a{syntax:"<angle>";initial-value:0deg;inherits:false}
-.sfc-box{position:relative;display:flex;align-items:flex-end;gap:8px;padding:7px 7px 7px 16px;border-radius:26px;border:1.5px solid transparent;
-  background:linear-gradient(#fff,#fff) padding-box,linear-gradient(rgba(15,23,42,.11),rgba(15,23,42,.11)) border-box;
-  box-shadow:0 10px 30px -18px rgba(15,23,42,.4);transition:box-shadow .4s cubic-bezier(.16,1,.3,1)}
-.sfc-box.sfc-focus{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from var(--sfc-a),#10ABAF,#3B82F6,#8B5CF6,#3DC8C9,#10ABAF) border-box;
-  animation:sfc-ringturn 3.2s linear infinite;box-shadow:0 14px 34px -16px rgba(59,130,246,.45),0 0 0 4px rgba(16,171,175,.07)}
-@keyframes sfc-ringturn{to{--sfc-a:360deg}}
-.sf-chat-input{flex:1;min-width:0;max-height:120px;padding:9px 0;border:0;outline:none;resize:none;background:transparent;font:400 16px/22px "Almarai",sans-serif;color:#0F172A;overflow-y:auto}
-.sf-chat-input::placeholder{color:#94A3B8}
-.sf-chat-send,.sf-chat-inline-submit{width:38px;height:38px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#E2E8F0;transition:background .3s cubic-bezier(.16,1,.3,1),transform .35s cubic-bezier(.34,1.56,.64,1)}
-.sf-chat-send svg,.sf-chat-inline-submit svg{width:18px;height:18px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.sf-chat-send.sf-chat-send-active,.sf-chat-inline-submit:not(:disabled){background:#0F172A}
-.sf-chat-send.sf-chat-send-active{transform:scale(1.04)}
-.sf-chat-send:active,.sf-chat-inline-submit:not(:disabled):active{transform:scale(.88)}
+/* Saisie : une capsule blanche qui flotte. Aucun contour de couleur, seule l'ombre change. */
+.sf-chat-input-area{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:0 12px 12px;pointer-events:none}
+.feuille:not(.clavier) .sf-chat-input-area{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.sf-chat-input-area{transition:opacity .2s,transform .35s var(--ap),visibility 0s}.champ .sf-chat-input-area{opacity:0;visibility:hidden;transform:translateY(20px);transition:opacity .15s,transform .3s var(--ap),visibility 0s .15s}.champ .sf-chat-messages{padding-bottom:20px}
+.sfc-box{position:relative;display:flex;align-items:flex-end;max-width:644px;margin:0 auto;min-height:56px;padding:7px 7px 7px 21px;border-radius:28px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 2px 5px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.22);pointer-events:auto;cursor:text;transition:box-shadow .35s}
+.sfc-box:focus-within{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.06),0 18px 38px -14px rgba(0,0,0,.34)}
+.sf-chat-input{display:block;flex:1;min-width:0;height:42px;max-height:138px;padding:9px 10px 9px 0;border:0;outline:0;resize:none;background:none;font:400 17px/24px Inter,sans-serif;letter-spacing:-.011em;color:var(--ink);overflow-y:auto;scrollbar-width:none}
+.sf-chat-input::placeholder,.sf-chat-inline-field::placeholder{color:#6e6e73;opacity:1}
+.sf-chat-send,.sf-chat-inline-submit{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#e8e8ed;transition:background .3s,transform .4s var(--ap)}
+.sf-chat-inline-submit{width:40px;height:40px}
+.sf-chat-send svg,.sf-chat-inline-submit svg{width:20px;height:20px;stroke:#8e8e93;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.sf-chat-send.sf-chat-send-active,.sf-chat-inline-submit:not(:disabled){background:var(--ac)}
+.sf-chat-send.sf-chat-send-active svg,.sf-chat-inline-submit:not(:disabled) svg{stroke:#fff}
+.sf-chat-send.sf-chat-send-active:active,.sf-chat-inline-submit:not(:disabled):active{transform:scale(1.06)}
 .sf-chat-inline-submit:disabled{cursor:default}
+@media(hover:hover){.sfc-s:hover{background:#eaeaee}.sfc-s:hover .sfc-s-ar{transform:translateX(3px)}.sf-chat-btn:hover{background:color-mix(in srgb,var(--ac) 18%,#fff)}.sf-chat-header-close:hover{transform:scale(1.05)}}
 
-/* Fenêtre courte (clavier ouvert) : l'accueil se resserre */
-@container (max-height:560px){
-  .sfc-hero .sfc-orb{--s:68px;margin-bottom:14px}
-  .sfc-h1{font-size:22px}.sfc-h2{font-size:17px}.sfc-lead{display:none}
-  .sfc-hero-top{padding:4px 6px 12px}
-}
-@container (max-height:430px){.sfc-hero-top{display:none}}
+/* La fenêtre rapetisse (clavier, écran bas) : l'accueil se resserre au lieu de disparaître */
+@container (max-width:400px){.sfc-h1{font-size:30px}.sfc-s,.sfc-lead{font-size:16px}}
+@container (max-height:640px){.sfc-lead{display:none}.sfc-hero-top{padding-bottom:20px}.sfc-s{min-height:54px}}
+@container (max-height:560px){.sfc-hero .sfc-orb{--s:52px;margin-bottom:12px}.sfc-h1{font-size:28px}.sfc-hero-top{padding-bottom:14px}.sfc-welcome .sf-chat-messages{padding-top:30px}.sfc-s{min-height:50px}}
+@container (max-height:500px){.sfc-hero .sfc-orb{display:none}.sfc-h1{font-size:26px}.sfc-welcome .sf-chat-messages{padding-top:22px}.sfc-hero-top{padding:0 52px 14px 4px}.sfc-s{min-height:48px;padding:8px 16px;font-size:16px}}
+@container (min-width:600px) and (max-height:500px){.sf-chat-messages{padding-left:max(20px,calc(50cqw - 430px));padding-right:max(20px,calc(50cqw - 430px))}.sf-chat-messages>*{max-width:none}.sf-chat-msg-bot{max-width:660px!important;margin-left:0!important}.sfc-hero{flex-direction:row;align-items:center;gap:28px;max-width:860px!important}.sfc-box{max-width:860px}.sfc-hero-top{flex:0 1 38%;padding:0 0 0 4px}.sfc-sug{flex:1;padding-right:56px}.sfc-hero .sfc-orb{display:block;--s:64px;margin-bottom:14px}}
+@container (max-width:599px) and (max-height:350px){.sfc-welcome .sf-chat-messages{padding-top:16px;padding-bottom:calc(var(--bas,76px) + 8px)}.sfc-h1{font-size:21px}.sfc-hero-top{padding-bottom:9px}.sfc-sug{gap:6px}.sfc-s{min-height:42px;border-radius:16px}}
+@container (max-height:270px){.sf-chat-header-pill{display:none}.sfc-hero .sfc-orb{display:none!important}.sf-chat-messages{padding-top:16px!important}.sfc-s{min-height:42px}}
+@container (min-width:600px) and (max-height:270px){.sfc-hero-top{display:none}.sfc-hero{align-items:flex-start}.sfc-sug{grid-auto-flow:column;grid-auto-columns:auto;justify-content:start}.sfc-s{padding:8px 16px;font-size:15px;gap:9px;border-radius:21px}.sfc-s .sfc-s-ar{display:none}.sfc-s svg{width:18px;height:18px}}
 
-/* Téléphone */
-@media(max-width:480px){
-  .sf-chat-backdrop{display:block}
-  .sf-chat-bubble{right:16px;bottom:calc(18px + env(safe-area-inset-bottom))}
-  .sf-chat-panel{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:calc(100dvh - 16px - env(safe-area-inset-bottom));max-height:none;transform-origin:85% 100%}
-  .sf-chat-messages{padding:74px 16px 16px}
-  .sf-chat-input-area{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
-}
-
-@media(prefers-reduced-motion:reduce){
-  .sfc-orb,.sfc-orb-in,.sfc-orb-in i,.sfc-orb::before,.sfc-h2,.sf-chat-header-dot,.sf-chat-bubble{animation:none!important}
-  .sfc-w,.sfc-s,.sf-chat-btn,.sf-chat-msg-bot .sfc-tw,.sf-chat-inline-input,.sf-chat-typing{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}
-  .sfc-box.sfc-focus{animation:none}
-}
-`;
+@media(prefers-reduced-motion:reduce){.sf-chat-panel,.sf-chat-panel *,.sf-chat-backdrop{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important;transition-delay:0s!important}.sfc-orb-in i,.sfc-orb-in,.sfc-busy{animation:none!important}}`;
   document.head.appendChild(style);
 
   /* ─── State ─── */
@@ -240,61 +180,46 @@
     if (cnt) userCount = parseInt(cnt, 10) || 0;
   } catch(e) {}
   if (!Array.isArray(messages)) messages = [];
+  /* ─── Structure ─── */
 
-  /* ─── DOM ─── */
-
-  // Remove existing .chat bubble
-  var existingChat = document.querySelector('.chat');
-  if (existingChat) existingChat.remove();
-
-  var ORB_INNER = '<span class="sfc-orb-in"><i></i><i></i><i></i><i></i><i></i></span><span class="sfc-ring"></span>';
+  var ORBE = '<span class="sfc-orb-in"><i></i><i></i></span>';
   var ICONS = {
     search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
     euro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 6.6A7 7 0 1 0 17.5 17.4"/><path d="M4.5 10.2h9M4.5 13.8h9"/></svg>',
     doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
-    arrow: '<svg class="sfc-s-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-    up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+    arrow: '<svg class="sfc-s-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg>',
+    up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/></svg>'
   };
 
-  // Bubble
-  var bubble = document.createElement('button');
-  bubble.className = 'sf-chat-bubble';
-  bubble.setAttribute('aria-label', 'Ouvrir le chat');
-  bubble.innerHTML = '<span class="sfc-orb">' + ORB_INNER + '</span><span class="sf-chat-pill-t"><b>Une question ?</b><small><i></i>Sophie vous répond</small></span>';
-
-  // Panel
-  var panel = document.createElement('div');
-  panel.className = 'sf-chat-panel';
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Assistant Switching Formation');
-  panel.innerHTML = '\
-<div class="sf-chat-header">\
-  <div class="sf-chat-header-pill"><span class="sfc-orb sfc-sm">' + ORB_INNER + '</span>\
-  <div class="sf-chat-header-info">\
-    <div class="sf-chat-header-title">Assistant</div>\
-    <div class="sf-chat-header-status"><span class="sf-chat-header-dot"></span>En ligne</div>\
-  </div></div>\
-  <button class="sf-chat-header-close" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>\
-</div>\
-<div class="sf-chat-messages" aria-live="polite"></div>\
-<div class="sf-chat-input-area">\
-  <div class="sfc-box">\
-    <textarea class="sf-chat-input" name="sf-chat-message" rows="1" placeholder="Votre message…" aria-label="Votre message" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" data-1p-ignore="true" data-lpignore="true"></textarea>\
-    <button class="sf-chat-send" aria-label="Envoyer">' + ICONS.up + '</button>\
-  </div>\
-</div>';
-
-  // Backdrop (for mobile modal effect)
   var backdrop = document.createElement('div');
   backdrop.className = 'sf-chat-backdrop';
+
+  var panel = document.createElement('div');
+  panel.className = 'sf-chat-panel';
+  panel.tabIndex = -1;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Assistant Switching Formation');
+  panel.innerHTML = '<span class="ia-ombre"></span><span class="ia-barre"></span><div class="ia-corps">\
+<div class="sf-chat-messages" aria-live="polite"></div>\
+<div class="sf-chat-header">\
+  <div class="sf-chat-header-pill"><span class="sfc-orb">' + ORBE + '</span>Assistant</div>\
+  <button type="button" class="sf-chat-header-close" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>\
+</div>\
+<div class="sf-chat-input-area">\
+  <div class="sfc-box">\
+    <textarea class="sf-chat-input" name="sf-chat-message" rows="1" placeholder="Votre message" aria-label="Votre message" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" data-1p-ignore="true" data-lpignore="true"></textarea>\
+    <button type="button" class="sf-chat-send" aria-label="Envoyer">' + ICONS.up + '</button>\
+  </div>\
+</div></div>';
+
   document.body.appendChild(backdrop);
-
   document.body.appendChild(panel);
-  document.body.appendChild(bubble);
 
+  var corps = panel.querySelector('.ia-corps');
   var messagesEl = panel.querySelector('.sf-chat-messages');
   var inputEl = panel.querySelector('.sf-chat-input');
   var inputBox = panel.querySelector('.sfc-box');
+  var inputArea = panel.querySelector('.sf-chat-input-area');
   var sendBtn = panel.querySelector('.sf-chat-send');
   var closeBtn = panel.querySelector('.sf-chat-header-close');
   var headerEl = panel.querySelector('.sf-chat-header');
@@ -319,30 +244,74 @@
       record.addedNodes.forEach(function(node) { disableChatAutofillIn(node); });
     });
   }).observe(panel, { childList: true, subtree: true });
+  /* ─── Place à l'écran ─── */
 
-  // ── Visual Viewport handling for mobile keyboard ──
-  // When the keyboard opens on mobile, resize the panel to fit the visible area
-  function adjustForKeyboard() {
-    if (window.innerWidth > 480 || !isOpen) return;
-    var vv = window.visualViewport;
-    if (!vv) return;
-    var keyboardHeight = window.innerHeight - vv.height;
-    if (keyboardHeight > 50) {
-      var availableHeight = vv.height - 16;
-      panel.style.height = availableHeight + 'px';
-      panel.style.maxHeight = availableHeight + 'px';
-      panel.style.bottom = (keyboardHeight + 8) + 'px';
+  var vv = window.visualViewport;
+  var feuille = false, largeurVue = 0, hauteurPleine = 0, dernierBas = 0;
+
+  function place() {
+    var L = H.clientWidth;
+    var zoome = vv && vv.scale > 1.05;
+    var vh = vv && !zoome ? vv.height : window.innerHeight;
+    var vt = vv && !zoome ? vv.offsetTop : 0;
+    var ecrit = auDoigt() && panel.contains(document.activeElement) && /TEXTAREA/.test(document.activeElement.tagName);
+    // la hauteur sans clavier décide de la forme : elle ne change pas pendant qu'on écrit
+    if (L !== largeurVue || !ecrit) { largeurVue = L; hauteurPleine = Math.max(vh, ecrit ? window.innerHeight : 0); }
+    var clavier = ecrit && hauteurPleine - vh > 100;
+    feuille = L < 700 || hauteurPleine < 480;
+    var x, y, w, h;
+    if (feuille) {
+      var haut = clavier || hauteurPleine < 480 ? 8 : 30;
+      x = 0; w = L; y = vt + haut; h = vh - haut;
     } else {
-      panel.style.height = '';
-      panel.style.maxHeight = '';
-      panel.style.bottom = '';
+      var m = L < 1000 ? 14 : 24, sous = L < 1000 ? 16 : 24;
+      if (clavier) sous = 12;
+      w = Math.min(auDoigt() ? 440 : 420, L - 2 * m);
+      h = Math.min(720, vh - sous - 12);
+      x = L - m - w; y = vt + vh - sous - h;
     }
-    scrollToBottom();
+    panel.classList.toggle('feuille', feuille);
+    panel.classList.toggle('clavier', clavier);
+    if (feuille) panel.setAttribute('aria-modal', 'true'); else panel.removeAttribute('aria-modal');
+    backdrop.classList.toggle('ouvert', isOpen && feuille);
+    panel.style.left = x + 'px'; panel.style.top = y + 'px';
+    panel.style.width = w + 'px'; panel.style.height = h + 'px';
+    return { x: x, y: y, w: w, h: h, bas: y + h };
   }
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', adjustForKeyboard);
-    window.visualViewport.addEventListener('scroll', adjustForKeyboard);
+
+  // Au doigt, un seul champ à la fois : quand on remplit celui de la réponse, la capsule du bas s'efface
+  function unSeulChamp() {
+    var a = document.activeElement, oui = !!(a && a.className === 'sf-chat-inline-field' && auDoigt());
+    if (oui !== panel.classList.contains('champ')) panel.classList.toggle('champ', oui);
+    if (oui) {
+      var bas = a.getBoundingClientRect().bottom - messagesEl.getBoundingClientRect().bottom + 30;
+      if (bas > 0) messagesEl.scrollTop += bas;
+    }
   }
+  panel.addEventListener('focusin', unSeulChamp);
+  panel.addEventListener('focusout', function() { setTimeout(unSeulChamp, 0); });
+
+  // Clavier, rotation, Fold qu'on plie ou déplie : la fenêtre suit, la lecture reste où elle était
+  function suit() {
+    if (!isOpen) return;
+    var enBas = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 60;
+    var p = place();
+    var d = dernierBas - p.bas;
+    if (Math.abs(d) > 100 && !reduceMotion && inputArea.animate) {
+      inputArea.animate([{ transform: 'translateY(' + (d > 0 ? Math.min(d, 90) : 0) + 'px)' }, { transform: 'none' }], { duration: 320, easing: COURBE });
+    }
+    dernierBas = p.bas;
+    if (enBas && !panel.classList.contains('sfc-welcome')) messagesEl.scrollTop = messagesEl.scrollHeight;
+    unSeulChamp();
+  }
+  window.addEventListener('resize', suit);
+  if (vv) { vv.addEventListener('resize', suit); vv.addEventListener('scroll', suit); }
+  if (window.ResizeObserver) new ResizeObserver(function() {
+    var enBas = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 4;
+    corps.style.setProperty('--bas', inputArea.offsetHeight + 'px');
+    if (enBas && !panel.classList.contains('sfc-welcome')) messagesEl.scrollTop = messagesEl.scrollHeight;
+  }).observe(inputArea);
+  messagesEl.addEventListener('scroll', function() { headerEl.classList.toggle('sfc-sc', messagesEl.scrollTop > 6); }, { passive: true });
 
   /* ─── Helpers ─── */
 
@@ -372,9 +341,18 @@
     } catch(e) {}
   }
 
-  function scrollToBottom() {
+  function scrollToBottom(net) {
     requestAnimationFrame(function() {
-      messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (net === true || reduceMotion) messagesEl.scrollTop = messagesEl.scrollHeight;
+      else messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+    });
+  }
+
+  // Une réponse longue se lit depuis son début
+  function montreReponse(el) {
+    requestAnimationFrame(function() {
+      var fin = messagesEl.scrollHeight - messagesEl.clientHeight;
+      messagesEl.scrollTo({ top: Math.min(fin, el.offsetTop - 84), behavior: reduceMotion ? 'auto' : 'smooth' });
     });
   }
 
@@ -435,7 +413,9 @@
   function renderUserBubble(text) {
     var div = document.createElement('div');
     div.className = 'sf-chat-msg sf-chat-msg-user';
-    div.textContent = text;
+    var s = document.createElement('span');
+    s.textContent = text;
+    div.appendChild(s);
     return div;
   }
 
@@ -506,7 +486,7 @@
     row.appendChild(btn);
     wrap.appendChild(lbl);
     wrap.appendChild(row);
-    if (!isTouch) setTimeout(function() { inp.focus(); }, (delay || 0) * 1000 + 150);
+    if (!auDoigt()) setTimeout(function() { inp.focus({ preventScroll: true }); }, (delay || 0) * 1000 + 150);
     return wrap;
   }
 
@@ -517,14 +497,14 @@
     div.innerHTML = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15"/><path d="M9.5 15.5l3.6 3.6 7.4-7.6"/></svg><span>' + text + '</span>';
     return div;
   }
-
   function showTyping() {
     var div = document.createElement('div');
     div.className = 'sf-chat-typing';
     div.id = 'sf-chat-typing';
-    div.innerHTML = '<span class="sfc-orb sfc-xs sfc-busy">' + ORB_INNER + '</span><span class="sfc-typing-t">Sophie réfléchit…</span>';
+    div.setAttribute('role', 'status');
+    div.setAttribute('aria-label', 'L’assistant prépare sa réponse');
+    div.innerHTML = '<span class="sfc-orb sfc-busy">' + ORBE + '</span>';
     messagesEl.appendChild(div);
-    headerOrb.classList.add('sfc-busy');
     scrollToBottom();
     return div;
   }
@@ -532,69 +512,75 @@
   function removeTyping() {
     var t = document.getElementById('sf-chat-typing');
     if (t) t.remove();
-    headerOrb.classList.remove('sfc-busy');
   }
 
   /* ─── Accueil ─── */
-
-  function words(txt, d0) {
-    return txt.split(' ').map(function(w, i) {
-      return '<span class="sfc-w" style="animation-delay:' + (d0 + i * 0.06).toFixed(2) + 's">' + w + '</span>';
-    }).join(' ');
-  }
 
   function renderWelcome() {
     panel.classList.add('sfc-welcome');
     var hero = document.createElement('div');
     hero.className = 'sfc-hero';
     var sug = WELCOME_BUTTONS.map(function(label, i) {
-      return '<button class="sfc-s" style="animation-delay:' + (0.75 + i * 0.08).toFixed(2) + 's" data-t="' + label + '"><span class="sfc-s-ic">' + ICONS[WELCOME_ICONS[i]] + '</span><span class="sfc-s-lb">' + label + '</span>' + ICONS.arrow + '</button>';
+      return '<button type="button" class="sfc-s" data-t="' + label + '">' + ICONS[WELCOME_ICONS[i]] + '<span>' + label + '</span>' + ICONS.arrow + '</button>';
     }).join('');
-    hero.innerHTML = '<div class="sfc-hero-top"><span class="sfc-orb sfc-big">' + ORB_INNER + '</span>'
-      + '<div class="sfc-h1">' + words('Bonjour !', 0.15) + '</div>'
-      + '<div class="sfc-h2">Comment puis-je vous aider ?</div>'
-      + '<p class="sfc-lead">' + words('Je suis l’Assistant Switching Formation.', 0.55) + '</p></div>'
-      + '<div class="sfc-sug-h">Suggestions</div><div class="sfc-sug">' + sug + '</div>';
+    hero.innerHTML = '<div class="sfc-hero-top"><span class="sfc-orb sfc-big">' + ORBE + '</span>'
+      + '<div class="sfc-h1">Bonjour ! <span><b>Comment puis-je</b> <b>vous aider ?</b></span></div>'
+      + '<p class="sfc-lead">Je suis l’assistant virtuel de Switching Formation.</p></div>'
+      + '<div class="sfc-sug">' + sug + '</div>';
     messagesEl.appendChild(hero);
     hero.querySelectorAll('.sfc-s').forEach(function(b) {
       b.addEventListener('click', function() { sendMessage(b.getAttribute('data-t')); });
     });
   }
 
-  // The big orb flies from the welcome screen into the header
+  /* ─── La bulle voyage : pastille → accueil → capsule du haut → pastille ─── */
+
+  function vole(de, vers, duree, fin) {
+    var g = Math.max(de.width, vers.width);
+    var o = document.createElement('span');
+    o.className = 'sfc-orb sfc-vol';
+    o.innerHTML = ORBE;
+    o.style.cssText = 'left:0;top:0;--s:' + g + 'px';
+    document.body.appendChild(o);
+    function t(r) { return 'translate(' + r.left + 'px,' + r.top + 'px) scale(' + r.width / g + ')'; }
+    var a = o.animate([{ transform: t(de) }, { transform: t(vers) }], { duration: duree, easing: COURBE, fill: 'both' });
+    a.onfinish = a.oncancel = function() { fin(o); };
+  }
+  function bulleVisible() {
+    var b = panel.classList.contains('sfc-welcome') ? messagesEl.querySelector('.sfc-big') : headerOrb;
+    return b && b.offsetWidth ? b : null;
+  }
+  // La pastille se réduit à son rond pendant le défilement (classe « defile ») : on part de ce qui se voit
+  function rectPastille() {
+    if (!pastille) return null;
+    var r = pastille.getBoundingClientRect();
+    if (!r.width) return null;
+    var rond = H.classList.contains('defile') && H.clientWidth < 1000;
+    return { left: rond ? r.right - 52 : r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }
+  function rectBulle(p) { return { left: p.left + 7, top: p.top + 7, width: 38 }; }
+
+  // Première question : la bulle quitte l'accueil et rejoint la capsule du haut
   function leaveWelcome(cb) {
     if (!panel.classList.contains('sfc-welcome')) { cb(); return; }
-    var big = messagesEl.querySelector('.sfc-big');
+    var big = bulleVisible();
     var hero = messagesEl.querySelector('.sfc-hero');
-    var visible = big && big.getBoundingClientRect().width > 20 && isOpen;
-    if (reduceMotion || !visible) {
-      panel.classList.remove('sfc-welcome');
-      messagesEl.innerHTML = '';
-      cb();
-      return;
-    }
+    function vide() { panel.classList.remove('sfc-welcome'); messagesEl.innerHTML = ''; messagesEl.scrollTop = 0; }
+    if (reduceMotion || !big || !isOpen || !headerOrb.offsetWidth || !big.animate) { vide(); cb(); return; }
     var a = big.getBoundingClientRect();
-    var fly = document.createElement('span');
-    fly.className = 'sfc-orb sfc-fly';
-    fly.innerHTML = ORB_INNER;
-    fly.style.cssText = 'left:' + a.left + 'px;top:' + a.top + 'px;--s:' + a.width + 'px;';
-    document.body.appendChild(fly);
-    big.style.visibility = 'hidden';
-    hero.style.transition = 'opacity .3s';
-    hero.style.opacity = '0';
-    headerOrb.style.transition = 'none';
-    headerOrb.style.opacity = '0';
+    var pill = headerOrb.parentNode;
+    pill.style.transition = 'none';
     panel.classList.remove('sfc-welcome');
-    requestAnimationFrame(function() {
-      var b = headerOrb.getBoundingClientRect();
-      fly.style.transform = 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + (b.width / a.width) + ')';
-      setTimeout(function() { messagesEl.innerHTML = ''; cb(); }, 260);
-      setTimeout(function() {
-        headerOrb.style.opacity = '';
-        fly.remove();
-        setTimeout(function() { headerOrb.style.transition = ''; }, 50);
-      }, 640);
-    });
+    var b = headerOrb.getBoundingClientRect();
+    panel.classList.add('sfc-welcome');
+    pill.getBoundingClientRect();
+    pill.style.transition = '';
+    panel.classList.remove('sfc-welcome');
+    hero.style.marginTop = '-14px';
+    big.style.visibility = 'hidden';
+    headerOrb.style.visibility = 'hidden';
+    hero.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }).onfinish = function() { messagesEl.innerHTML = ''; messagesEl.scrollTop = 0; cb(); };
+    vole(a, b, 560, function(o) { headerOrb.style.visibility = ''; o.remove(); });
   }
 
   function renderAllMessages() {
@@ -621,43 +607,135 @@
     });
     scrollToBottom();
   }
+  /* ─── Ouvrir, fermer ─── */
 
-  /* ─── Open / Close ─── */
+  var veille = null, enCours = 0;
 
-  function togglePanel() {
-    isOpen = !isOpen;
-    if (isOpen) {
-      panel.classList.add('sf-chat-visible');
-      bubble.classList.add('sf-chat-active');
-      backdrop.classList.add('sf-chat-backdrop-visible');
-      if (messages.length === 0) {
-        // Show welcome
-        messages.push({ role: 'bot', text: WELCOME_TEXT, buttons: WELCOME_BUTTONS });
-        saveSession();
-      }
-      renderAllMessages();
-      // Sur téléphone, on montre d'abord l'accueil sans ouvrir le clavier
-      if (!isTouch) setTimeout(function() { inputEl.focus(); }, 350);
-    } else {
-      panel.classList.remove('sf-chat-visible');
-      bubble.classList.remove('sf-chat-active');
-      backdrop.classList.remove('sf-chat-backdrop-visible');
-      inputEl.blur();
-      // Reset keyboard adjustments
-      panel.style.height = '';
-      panel.style.maxHeight = '';
-      panel.style.bottom = '';
-    }
+  function clipDepuis(p, r) {
+    return 'inset(' + Math.max(0, p.top - r.y) + 'px ' + Math.max(0, r.x + r.w - p.right) + 'px ' + Math.max(0, r.bas - p.bottom) + 'px ' + Math.max(0, p.left - r.x) + 'px round 26px)';
   }
 
-  bubble.addEventListener('click', togglePanel);
-  closeBtn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    if (isOpen) togglePanel();
+  function ouvre() {
+    if (isOpen) return;
+    isOpen = true;
+    corps.getAnimations && corps.getAnimations().forEach(function(a) { a.cancel(); });
+    panel.classList.remove('part', 'tenu');
+    var tour = ++enCours;
+    var depart = rectPastille();
+    panel.style.transform = '';
+    if (messages.length === 0) {
+      messages.push({ role: 'bot', text: WELCOME_TEXT, buttons: WELCOME_BUTTONS });
+      saveSession();
+    }
+    // tout est en place avant le mouvement : la fenêtre arrive déjà remplie
+    var r = place();
+    dernierBas = r.bas;
+    renderAllMessages();
+    messagesEl.scrollTop = panel.classList.contains('sfc-welcome') ? 0 : messagesEl.scrollHeight;
+    var cible = bulleVisible();
+    var arrivee = null;
+    if (cible && depart && !reduceMotion && panel.animate) {
+      panel.style.transition = 'none'; panel.style.transform = 'none';
+      arrivee = cible.getBoundingClientRect();
+      panel.style.transform = ''; panel.getBoundingClientRect(); panel.style.transition = '';
+    }
+    H.classList.add('ia-o');
+    panel.classList.add('ouvert');
+    if (!feuille && depart && !reduceMotion && corps.animate) {
+      corps.animate([{ clipPath: clipDepuis(depart, r) }, { clipPath: 'inset(0px 0px 0px 0px round 32px)' }], { duration: 480, easing: COURBE });
+    }
+    if (arrivee) {
+      cible.style.visibility = 'hidden';
+      vole(rectBulle(depart), arrivee, 500, function(o) { cible.style.visibility = ''; o.remove(); });
+    }
+    if (window.CloseWatcher) {
+      try { veille = new CloseWatcher(); veille.onclose = function() { veille = null; ferme(); }; } catch (e) { veille = null; }
+    }
+    // Au doigt, on montre d'abord l'accueil sans ouvrir le clavier
+    if (auDoigt()) panel.focus({ preventScroll: true });
+    else setTimeout(function() { if (isOpen && tour === enCours) inputEl.focus({ preventScroll: true }); }, 480);
+  }
+
+  function ferme() {
+    if (!isOpen) return;
+    isOpen = false;
+    var tour = ++enCours;
+    if (veille) { var v = veille; veille = null; v.onclose = null; v.destroy(); }
+    var b = bulleVisible(), de = b && b.getBoundingClientRect();
+    inputEl.blur();
+    if (panel.contains(document.activeElement)) document.activeElement.blur();
+    backdrop.classList.remove('ouvert');
+    var arrivee = rectPastille();
+    function rend() { if (tour === enCours) H.classList.remove('ia-o'); if (pastille && tour === enCours) pastille.focus({ preventScroll: true }); }
+    if (reduceMotion || !corps.animate) { panel.classList.remove('ouvert'); panel.style.transform = ''; rend(); return; }
+    if (feuille) {
+      panel.classList.remove('tenu');
+      panel.getBoundingClientRect();
+      panel.classList.remove('ouvert'); panel.style.transform = '';
+    } else {
+      var r = panel.getBoundingClientRect();
+      panel.classList.add('part');
+      var fin = arrivee ? clipDepuis(arrivee, { x: r.left, y: r.top, w: r.width, bas: r.bottom }) : 'inset(100% 0px 0px 0px round 26px)';
+      corps.animate([{ clipPath: 'inset(0px 0px 0px 0px round 32px)' }, { clipPath: fin }], { duration: 340, easing: COURBE, fill: 'forwards' }).onfinish = function() {
+        if (tour === enCours) panel.classList.remove('ouvert');
+        panel.classList.remove('part');
+        this.cancel();
+      };
+    }
+    if (de && arrivee) {
+      b.style.visibility = 'hidden';
+      vole(de, rectBulle(arrivee), 380, function(o) {
+        b.style.visibility = ''; rend();
+        setTimeout(function() { o.remove(); }, 260);
+      });
+    } else setTimeout(rend, 340);
+  }
+
+  closeBtn.addEventListener('click', ferme);
+  backdrop.addEventListener('click', ferme);
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && isOpen) ferme(); });
+  // Clavier d'ordinateur alors que rien n'est choisi : ce qu'on tape va dans le champ, la page derrière ne défile pas
+  panel.addEventListener('keydown', function(e) {
+    if (e.target !== panel || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ') e.preventDefault();
+    if (e.key.length === 1) inputEl.focus({ preventScroll: true });
   });
-  backdrop.addEventListener('click', function() {
-    if (isOpen) togglePanel();
-  });
+  // toucher la capsule à côté du texte donne la main au champ
+  inputBox.addEventListener('click', function(e) { if (e.target === inputBox) inputEl.focus(); });
+
+  /* ─── Au doigt : glisser vers le bas ferme la feuille, la page derrière ne bouge pas ─── */
+
+  var g = null;
+  panel.addEventListener('touchstart', function(e) {
+    g = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dansListe: messagesEl.contains(e.target), dy: 0, t: e.timeStamp, v: 0, etat: 0 } : null;
+  }, { passive: true });
+  panel.addEventListener('touchmove', function(e) {
+    if (!g || e.touches.length !== 1) return;
+    var y = e.touches[0].clientY, dy = y - g.y, dx = e.touches[0].clientX - g.x;
+    if (!g.etat && Math.abs(dy) + Math.abs(dx) > 6) {
+      var libre = !g.dansListe || messagesEl.scrollTop <= 0;
+      g.etat = feuille && libre && dy > Math.abs(dx) * 1.2 && !panel.classList.contains('clavier') ? 2 : 1;
+      if (g.etat === 2) panel.classList.add('tenu');
+    }
+    if (g.etat === 2) {
+      if (e.cancelable) e.preventDefault();
+      var dt = e.timeStamp - g.t; if (dt > 0) g.v = (dy - g.dy) / dt * .6 + g.v * .4;
+      g.dy = dy; g.t = e.timeStamp;
+      panel.style.transform = 'translateY(' + (dy > 0 ? dy : dy / 8) + 'px)';
+    } else if (e.cancelable && !(e.target.closest && e.target.closest('textarea')) && (!g.dansListe || messagesEl.scrollHeight <= messagesEl.clientHeight + 1)) e.preventDefault();
+  }, { passive: false });
+  function lache() {
+    if (!g || g.etat !== 2) { g = null; return; }
+    var part = g.dy > panel.offsetHeight * .22 || (g.v > .55 && g.dy > 24);
+    g = null;
+    if (part) { ferme(); return; }
+    panel.classList.remove('tenu'); panel.getBoundingClientRect(); panel.style.transform = '';
+  }
+  panel.addEventListener('touchend', lache);
+  panel.addEventListener('touchcancel', lache);
+  backdrop.addEventListener('touchmove', function(e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  panel.addEventListener('wheel', function(e) { if (messagesEl.scrollHeight <= messagesEl.clientHeight + 1 || !messagesEl.contains(e.target)) e.preventDefault(); }, { passive: false });
+  backdrop.addEventListener('wheel', function(e) { e.preventDefault(); }, { passive: false });
 
   /* ─── Input ─── */
 
@@ -671,8 +749,6 @@
   }
 
   inputEl.addEventListener('input', function() { autoGrow(); updateSend(); });
-  inputEl.addEventListener('focus', function() { inputBox.classList.add('sfc-focus'); });
-  inputEl.addEventListener('blur', function() { inputBox.classList.remove('sfc-focus'); });
 
   inputEl.addEventListener('keydown', function(e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -691,11 +767,6 @@
     if (text && !isSending) sendMessage(text);
   });
 
-  messagesEl.addEventListener('scroll', function() {
-    if (messagesEl.scrollTop > 4) headerEl.classList.add('sfc-sc');
-    else headerEl.classList.remove('sfc-sc');
-  });
-
   /* ─── Send Message ─── */
 
   function sendMessage(text) {
@@ -711,6 +782,7 @@
       return;
     }
 
+    unSeulChamp();
     isSending = true;
     inputEl.value = '';
     autoGrow();
@@ -726,7 +798,9 @@
       var oldBtns = messagesEl.querySelectorAll('.sf-chat-buttons, .sf-chat-inline-input');
       oldBtns.forEach(function(b) { b.remove(); });
 
-      messagesEl.appendChild(renderUserBubble(text));
+      var moi = renderUserBubble(text);
+      moi.classList.add('neuf');
+      messagesEl.appendChild(moi);
       scrollToBottom();
 
       setTimeout(function() { if (isSending) showTyping(); }, 250);
@@ -793,8 +867,7 @@
         }
 
         saveSession();
-        scrollToBottom();
-        setTimeout(scrollToBottom, dur * 1000 + 150);
+        montreReponse(bubbleEl);
       }).catch(function(err) {
         clearTimeout(fetchTimeout);
         isSending = false;
@@ -811,10 +884,14 @@
       });
     });
   }
+  /* ─── Point d'entrée ─── */
 
-  /* ─── Escape key to close ─── */
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && isOpen) togglePanel();
-  });
+  // ancien sf.js encore en mémoire d'un navigateur : il clique cette pastille cachée
+  var relais = document.createElement('button');
+  relais.className = 'sf-chat-bubble'; relais.type = 'button'; relais.tabIndex = -1; relais.setAttribute('aria-hidden', 'true');
+  relais.addEventListener('click', ouvre);
+  document.body.appendChild(relais);
 
+  window.sfAssistant = { ouvre: ouvre, ferme: ferme };
+  if (window._sfOuvre) { window._sfOuvre = 0; ouvre(); }
 })();

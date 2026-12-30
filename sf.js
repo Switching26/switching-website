@@ -40,7 +40,9 @@ q('.vid video[data-auto]').forEach(function(v){var b=(v.closest('.vs')||v.parent
  if(b)b.onclick=function(){stop=!v.paused;v.paused?v.play():v.pause()};v.addEventListener('play',vi);v.addEventListener('pause',vi);vi();
  new IntersectionObserver(function(e){if(e[0].isIntersecting){if(!stop&&!ouvert)v.play().catch(function(){})}else v.pause()},{threshold:.15}).observe(v)});
 /* bulle de discussion : chargée au premier toucher ; elle se réduit pendant qu'on fait défiler et se rouvre à l'arrêt */
-var qc=$('sfqc');if(qc)qc.onclick=function(){var go=function(n){var b=q('.sf-chat-bubble')[0];if(b)b.click();else if(n<40)setTimeout(function(){go(n+1)},50)};if(window._chat){go(0);return}window._chat=1;var s=D.createElement('script');s.src='/chatbot.js';s.onload=function(){go(0)};D.body.appendChild(s)};
+var qc=$('sfqc');if(qc){var ch=0,charge=function(){if(ch)return;ch=1;var s=D.createElement('script');s.src='/chatbot.js?v=30';s.onload=function(){H.classList.remove('ia-att')};s.onerror=function(){ch=0;window._sfOuvre=0;s.remove();H.classList.remove('ia-att')};D.body.appendChild(s)};qc.onpointerenter=qc.onpointerdown=charge;
+qc.onclick=function(){if(window.sfAssistant)return sfAssistant.ouvre();window._sfOuvre=1;H.classList.add('ia-att');charge()};
+addEventListener('load',function(){setTimeout(function(){var l=D.createElement('link');l.rel='prefetch';l.as='script';l.href='/chatbot.js?v=30';D.head.appendChild(l)},3000)})}
 var df=false,tq=0,yq=scrollY,seuil=q('.hb')[0]&&q('[data-seuil]')[0],ys=1e9,qb=false;function lis(){var y=scrollY,b;if(Math.abs(y-yq)>4){yq=y;if(!df){df=true;H.classList.add('defile')}clearTimeout(tq);tq=setTimeout(function(){df=false;H.classList.remove('defile')},420)}if(seuil){b=y>ys;if(b!==qb){qb=b;H.classList.toggle('qb-on',b)}}}
 if(seuil)new ResizeObserver(function(){ys=seuil.offsetTop+seuil.offsetHeight-80;lis()}).observe(D.body);addEventListener('scroll',lis,{passive:true});lis();
 /* petites vidéos muettes : l'affiche arrive juste avant, la vidéo joue seulement quand on la voit */
