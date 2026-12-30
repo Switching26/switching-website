@@ -1,4 +1,4 @@
-/* Plateforme e-learning, page Le centre. Écrit par gen/plateforme.py : ne pas modifier ici. */
+/* Plateforme e-learning, page Le centre. Se modifie ici. */
 .pfs{display:flex;flex-direction:column;align-items:center;gap:20px;padding:0 var(--m)}.pfh{margin-top:clamp(28px,3.4vw,44px)}
 .pfd{--L:min(100%,430px,calc((100svh - 292px)*.8));position:relative;width:var(--L);background:#0b0b0c;border-radius:34px;padding:9px;box-shadow:inset 0 0 0 1px #3a3a3d,0 30px 60px -34px rgba(0,0,0,.45)}
 .pfe{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:26px;background:#fff}.pft{display:flex;height:100%;will-change:transform}.pfp{position:relative;flex:0 0 100%;height:100%;overflow:hidden;contain:strict}
