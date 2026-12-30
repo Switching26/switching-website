@@ -10,6 +10,10 @@ Fichiers traités : feuilles CSS du site et blocs <style>, attributs style/fill/
 Les scripts (.js) ne sont pas touchés.
 Lancer : python3 tools/palette_b.py        (ajouter --dry pour seulement compter)
 """
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 import math
 import re
 import sys

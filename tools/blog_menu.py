@@ -7,6 +7,10 @@ Ce script reprend le menu de financement.html (la référence) et l'ajoute aux p
 - le bloc HTML du menu juste après </header>, liens rendus absolus (pages à la racine et dans blog/).
 Relancer après un changement du menu de financement.html : python3 tools/blog_menu.py
 """
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 import re
 from pathlib import Path
 

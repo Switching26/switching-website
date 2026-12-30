@@ -105,23 +105,26 @@
 .sf-chat-panel.sf-chat-visible{opacity:1;transform:none;pointer-events:auto}
 .sf-chat-panel *{box-sizing:border-box}
 
-.sf-chat-header{position:relative;z-index:3;display:flex;align-items:center;gap:11px;padding:14px 14px 12px 18px;background:#fff;flex-shrink:0;transition:box-shadow .3s}
-.sf-chat-header.sfc-sc{box-shadow:0 1px 0 rgba(15,23,42,.06),0 10px 24px -18px rgba(15,23,42,.35)}
+.sf-chat-header{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:12px 12px 0;pointer-events:none}
+.sf-chat-header::before{content:"";position:absolute;left:0;right:0;top:0;height:84px;background:linear-gradient(#fff 34%,rgba(255,255,255,0));opacity:0;transition:opacity .3s}
+.sf-chat-header.sfc-sc::before{opacity:1}
+.sf-chat-header-pill,.sf-chat-header-close{position:relative;pointer-events:auto;background:#fff;box-shadow:0 0 0 .5px rgba(15,23,42,.1),0 10px 26px -12px rgba(15,23,42,.34)}
+.sf-chat-header-pill{display:flex;align-items:center;gap:10px;height:46px;padding:0 17px 0 7px;border-radius:23px;transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.34,1.56,.64,1)}
 .sf-chat-header .sfc-orb{transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.34,1.56,.64,1)}
-.sf-chat-panel.sfc-welcome .sf-chat-header .sfc-orb{opacity:0;transform:scale(.4)}
-.sf-chat-header-info{flex:1;min-width:0}
-.sf-chat-header-title{font:600 15px/1.2 "Poppins",sans-serif;color:#0F172A;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sf-chat-header-status{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:#64748B}
+.sf-chat-panel.sfc-welcome .sf-chat-header-pill{opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none}
+.sf-chat-header-title{font:600 15px/1.15 "Poppins",sans-serif;color:#0F172A;letter-spacing:-.01em;white-space:nowrap}
+.sf-chat-header-status{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12px;line-height:1.2;color:#64748B}
 .sf-chat-header-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;animation:sfc-dot 2.4s ease-in-out infinite}
 @keyframes sfc-dot{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.35)}50%{box-shadow:0 0 0 4px rgba(34,197,94,0)}}
-.sf-chat-header-close{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#F3F5F8;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
-.sf-chat-header-close:hover{background:#E8ECF1}.sf-chat-header-close:active{transform:scale(.9)}
-.sf-chat-header-close svg{width:16px;height:16px;stroke:#475569;stroke-width:2;fill:none;stroke-linecap:round}
+.sf-chat-header-close{width:46px;height:46px;flex:none;margin-left:auto;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.sf-chat-header-close:active{transform:scale(.9)}
+.sf-chat-header-close svg{width:18px;height:18px;stroke:#0F172A;stroke-width:2;fill:none;stroke-linecap:round}
 
-.sf-chat-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.sf-chat-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:76px 18px 18px;display:flex;flex-direction:column;gap:14px}
 .sf-chat-messages::-webkit-scrollbar{width:0}
 
 /* Accueil */
+.sfc-welcome .sf-chat-messages{padding-top:20px}
 .sfc-hero{flex:1;display:flex;flex-direction:column;min-height:100%;padding-top:4px}
 .sfc-hero-top{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 6px 22px}
 .sfc-hero .sfc-orb{margin-bottom:26px}
@@ -134,7 +137,7 @@
 .sfc-lead{margin-top:10px;font-size:14px;line-height:1.5;color:#64748B}
 .sfc-w{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(8px);animation:sfc-wIn .7s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes sfc-wIn{to{opacity:1;filter:none;transform:none}}
-.sfc-sug-h{padding:0 4px 8px;font:700 11px/1 "Almarai",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8}
+.sfc-sug-h{padding:0 4px 8px;font:600 15px/1 "Poppins",sans-serif;color:#64748B}
 .sfc-sug{display:flex;flex-direction:column;gap:4px}
 .sfc-s{display:flex;align-items:center;gap:13px;width:100%;padding:9px 12px 9px 9px;border:0;border-radius:18px;background:transparent;cursor:pointer;text-align:left;font:600 15px/1.25 "Poppins",sans-serif;color:#0F172A;letter-spacing:-.01em;
   opacity:0;transform:translateY(10px);animation:sfc-up .6s cubic-bezier(.16,1,.3,1) forwards;transition:background .25s}
@@ -179,6 +182,7 @@
 @keyframes sfc-draw{to{stroke-dashoffset:0}}
 
 /* Saisie */
+.sf-chat-panel,.sf-chat-panel *{-webkit-tap-highlight-color:transparent}.sf-chat-panel input:-webkit-autofill,.sf-chat-panel textarea:-webkit-autofill{-webkit-text-fill-color:#0F172A;box-shadow:inset 0 0 0 60px #F3F5F8;transition:background-color 99999s}
 .sf-chat-input-area{position:relative;z-index:3;flex-shrink:0;padding:8px 14px 14px;background:#fff}
 .sf-chat-input-area::before{content:"";position:absolute;left:0;right:0;top:-22px;height:22px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
 @property --sfc-a{syntax:"<angle>";initial-value:0deg;inherits:false}
@@ -210,7 +214,7 @@
   .sf-chat-backdrop{display:block}
   .sf-chat-bubble{right:16px;bottom:calc(18px + env(safe-area-inset-bottom))}
   .sf-chat-panel{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:calc(100dvh - 16px - env(safe-area-inset-bottom));max-height:none;transform-origin:85% 100%}
-  .sf-chat-messages{padding:4px 16px 16px}
+  .sf-chat-messages{padding:74px 16px 16px}
   .sf-chat-input-area{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
 }
 
@@ -265,11 +269,11 @@
   panel.setAttribute('aria-label', 'Assistant Switching Formation');
   panel.innerHTML = '\
 <div class="sf-chat-header">\
-  <span class="sfc-orb sfc-sm">' + ORB_INNER + '</span>\
+  <div class="sf-chat-header-pill"><span class="sfc-orb sfc-sm">' + ORB_INNER + '</span>\
   <div class="sf-chat-header-info">\
-    <div class="sf-chat-header-title">Assistant Switching Formation</div>\
+    <div class="sf-chat-header-title">Assistant</div>\
     <div class="sf-chat-header-status"><span class="sf-chat-header-dot"></span>En ligne</div>\
-  </div>\
+  </div></div>\
   <button class="sf-chat-header-close" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>\
 </div>\
 <div class="sf-chat-messages" aria-live="polite"></div>\

@@ -6,6 +6,10 @@ remplace les métadonnées, le fil d'Ariane et le contenu. Relançable : réécr
 Raccourcis relevés sur la page Microsoft « Raccourcis clavier dans Excel » (fr-fr), 14/11/2026.
 Fichiers servis : /documents/fiche-20-raccourcis-excel.pdf, /images/fiche-raccourcis-excel.webp.
 """
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 from pathlib import Path
 import html
 import json

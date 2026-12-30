@@ -4,6 +4,10 @@
 Même habillage que fiche-raccourcis-excel.html (en-tête, menu et pied de page de tests-positionnement.html).
 Fichiers servis : /documents/planning-2027.xlsx (source : ~/switching-shorts/semaine-04jan/planning-excel/faire.py), /images/planning-2027-excel.webp.
 """
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 from pathlib import Path
 import html
 import json

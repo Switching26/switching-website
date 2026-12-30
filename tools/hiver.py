@@ -6,6 +6,10 @@ Les autres pages reçoivent seulement le bonnet, par /nav-glass.js.
 AUCUN RETOUR AUTOMATIQUE (Samuel, 28/12/2026) : chaque année on refait un aperçu avec lui et c'est lui qui choisit le décor.
 Pour activer une nouvelle saison, après son accord : changer DEBUT et FIN ici, lancer ce script (il met aussi à jour /hiver.js), publier.
 Pour montrer le décor hors saison, sans rien activer : ajouter ?hiver=nuit ou ?hiver=jour à l'adresse."""
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 import pathlib, re
 R = pathlib.Path(__file__).resolve().parent.parent
 DEBUT, FIN = '2026-12-01', '2027-01-03'  # premier et dernier jour affichés, inclus, heure de Paris

@@ -5,6 +5,10 @@ Les pages de tests sont générées par tools/build-positioning.py (feuille ajou
 son en-tête, script dans tools/positioning/header.tpl) : elles ne sont pas touchées ici.
 Lancer : python3 tools/nav_glass.py
 """
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 import re
 from pathlib import Path
 

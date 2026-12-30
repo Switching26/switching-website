@@ -8,6 +8,10 @@ Vidéos sur Cloudflare R2 (`formations/<clé>.mp4`, envoi : skill switching-webs
 Styles `/video-formation.css`, comportement `/video-formation.js` (même logique que la vidéo d'accueil).
 Lancer : python3 tools/video_formation.py
 """
+
+# ── Arrêt volontaire (30/12/2026) : le site a été entièrement refait (feuilles /sf*.css, scripts /sf*.js).
+# Ce script écrit l'ANCIEN habillage : le relancer casserait les pages. Les pages HTML font foi, voir tools/LISEZMOI.md.
+raise SystemExit("Script de l'ancien site (avant le 30/12/2026) : il remettrait l'ancien design. Voir tools/LISEZMOI.md.")
 import json
 import re
 from datetime import datetime, timezone

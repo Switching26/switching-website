@@ -1,0 +1,74 @@
+/* Accueil */
+.pa main{padding-top:clamp(96px,13vh,140px)}/* haut de page */
+.he{text-align:center}
+.he h1{font-size:clamp(43px,6.3vw,92px);line-height:1.02;letter-spacing:-.05em}
+.he .su{margin:16px auto 0;max-width:33em;font-size:clamp(18px,1.6vw,22px);line-height:1.4;color:var(--gr);letter-spacing:-.018em;text-wrap:balance}
+.sb{position:relative;max-width:520px;margin:26px auto 0;text-align:left;z-index:5}
+.sb-c{position:relative;display:flex;align-items:center;height:58px;border-radius:29px;background:var(--pn);padding:0 7px 0 20px;gap:12px;transition:background .3s,box-shadow .3s}.sb-c:focus-within{background:#fff;box-shadow:var(--omb)}
+.sb-c>svg{width:20px;height:20px;fill:none;stroke:var(--gr);stroke-width:2;stroke-linecap:round;flex:none}
+.sb input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font:400 18px/1 Inter,sans-serif;letter-spacing:-.015em;color:var(--ink)}
+.sb-w{position:absolute;left:52px;top:0;height:58px;line-height:58px;font-size:18px;color:var(--gr);pointer-events:none;display:flex;gap:.32em;letter-spacing:-.015em}.sb-w b{font-weight:500;color:var(--ink);display:grid;overflow:hidden;height:58px}.sb-w u{grid-area:1/1;text-decoration:none;opacity:0;transform:translateY(60%);transition:transform .6s var(--ap),opacity .4s;white-space:nowrap}.sb-w u.on{opacity:1;transform:none}.sb-w u.of{transform:translateY(-60%)}
+.sb-c:focus-within .sb-w,.sb.pl .sb-w{visibility:hidden}
+.sb-g{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}.sb-g svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sb-r{position:absolute;left:0;right:0;top:66px;border-radius:26px;padding:8px;opacity:0;visibility:hidden;transform:translateY(-8px) scale(.98);transform-origin:50% 0;transition:.3s var(--ap);background:rgba(255,255,255,.95)}.sb.rs .sb-r{opacity:1;visibility:visible;transform:none}.sb-r a{display:flex;align-items:center;gap:13px;padding:8px 10px;border-radius:18px;font-size:16.5px;line-height:1.25;font-weight:500}.sb-r .ic{width:34px;height:34px}.sb-r p{padding:14px;color:var(--gr);font-size:16px}@media(hover:hover){.sb-r a:hover{background:rgba(0,0,0,.05)}}
+.ct{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 26px;margin-top:20px}
+.vs{position:relative;margin:clamp(28px,4.4vh,48px) auto 0;width:calc(100% - 24px);max-width:1240px}.vz{position:absolute;inset:0}.he .vid video{display:block}
+.vid dialog{display:none}
+/* preuves */
+.pf{padding:clamp(56px,8vw,112px) 0 clamp(64px,8vw,120px)}
+.nb{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:20px}.nb b{display:block;font-size:clamp(38px,7vw,96px);line-height:1;font-weight:600;letter-spacing:-.055em}.nb span{display:block;margin-top:8px;color:var(--gr);font-size:clamp(15px,1.4vw,19px)}
+.qa{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:30px;margin-top:clamp(44px,5.4vw,80px)}.qa>img{height:78px;width:auto}.qa p{font-size:16px;line-height:1.45;color:var(--gr);max-width:27em}.qa p b{color:var(--ink);font-weight:500}.qa div{display:flex;align-items:center;gap:40px}.qa div img{height:46px;width:auto}
+
+/* domaines */
+.dp{position:relative;max-width:1400px;margin:clamp(28px,3.4vw,48px) auto 0}
+.ds h3{font-size:30px}.ds .dt p{color:var(--gr);font-size:18px;line-height:1.35;margin-top:6px}
+
+.di{border-radius:22px;transition:background .45s var(--ap)}.di>button{display:flex;width:100%;align-items:center;min-height:52px;padding:0 20px;font-size:21px;font-weight:600;letter-spacing:-.028em;color:var(--gr);transition:color .3s}.di.on{background:#fff}.dl{--glr:22px}.di.on>button{color:var(--ink);min-height:58px}@media(hover:hover){.di>button:hover{color:var(--ink)}}
+.dx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ap)}.di.on .dx{grid-template-rows:1fr}.dx>div{overflow:hidden;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s}.di.on .dx>div{visibility:visible;opacity:1;transition:opacity .4s .12s}.dx p{padding:0 20px;color:var(--gr);line-height:1.4;text-wrap:balance}.dx .lk{margin:2px 20px 10px}
+
+.pj{padding:clamp(76px,9vw,150px) 0}.pj .w{display:grid;grid-template-columns:.86fr 1fr;gap:clamp(32px,6vw,96px);align-items:start}.pj .im{position:sticky;top:92px;border-radius:32px;overflow:hidden;aspect-ratio:4/5;background:#eceae8}.pj .im video{display:block;width:100%;height:100%;object-fit:cover}
+.pj .sg{margin-top:30px}
+/* avis, vidéos : rangées qui glissent */
+.av{background:var(--pn);padding:clamp(56px,7vw,112px) 0}.vi{padding:clamp(60px,7vw,112px) 0 0}
+.ac{width:min(78vw,350px);background:#fff;border-radius:28px;padding:24px 22px 20px;display:flex;flex-direction:column;min-height:304px}.gu{width:38px;height:29px;margin-bottom:15px;transform-origin:0 100%}.ac p{font-size:17px;line-height:1.46;letter-spacing:-.014em;color:var(--gr);text-wrap:pretty}.ac p b{font-weight:600;color:var(--ink)}.ac>div{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:20px}.ac>div .ic{width:42px;height:42px}.ac>div b{font-weight:600;line-height:1.25}.ac>div span{display:block;font-weight:400;color:var(--gr);font-size:15.5px}
+.on .gu{animation:gu .8s cubic-bezier(.34,1.56,.64,1) both}.on .ac:nth-child(2) .gu{animation-delay:.12s}.on .ac:nth-child(3) .gu{animation-delay:.24s}.on .ac:nth-child(4) .gu{animation-delay:.36s}@keyframes gu{from{transform:scale(.3) rotate(-14deg);opacity:0}}
+.hr{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 40px}.hr h2{flex:1}
+.vc{width:min(44vw,196px)}.vc video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:24px}.vc b{display:block;margin-top:13px;font-weight:500;font-size:16px;line-height:1.28;text-wrap:pretty}.vc span{color:var(--gr);font-size:14.5px}
+
+.cvb{content-visibility:auto;contain-intrinsic-size:auto 900px}
+@media(min-width:1000px){.dp{width:calc(100% - 40px);background:var(--pn);border-radius:40px;display:grid;grid-template-columns:minmax(310px,27%) 1fr;gap:clamp(28px,5vw,84px);padding:clamp(30px,3.6vw,56px) clamp(40px,6vw,104px) clamp(30px,3.6vw,56px) clamp(24px,2.8vw,44px);min-height:660px}
+.dl{align-self:center}.dv{position:relative;align-self:center;aspect-ratio:16/10.6}.ds{position:absolute;inset:0;display:flex;align-items:center;opacity:0;transform:scale(.965);transition:opacity .45s,transform .7s var(--ap);pointer-events:none}.ds.on{opacity:1;transform:none;pointer-events:auto}.ds .dt{display:none}.ds .dm{width:100%}
+.dn [data-a]{display:none}.dn{position:absolute;left:clamp(24px,2.8vw,44px);bottom:26px}
+}
+@media(min-width:1000px) and (max-height:820px){.pa main{padding-top:92px}}
+@media(max-width:999px){.dl{display:none}.dv{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 var(--m);scroll-padding:0 var(--m)}.dv::-webkit-scrollbar{display:none}
+.ds{position:relative;flex:0 0 min(calc(100vw - 2*var(--m) - 14px),440px);height:clamp(500px,calc(100vw + 96px),576px);border-radius:32px;background:var(--pn);overflow:hidden;scroll-snap-align:start;padding:26px 24px 0}.ds .dt{position:relative;z-index:2}.ds .dm{position:absolute;left:24px;bottom:34px;width:130%}.ds .lap-b{margin:0 -4% 0 -7%}
+.dn{display:flex;justify-content:flex-end;gap:10px;padding:18px var(--m) 0}.dn .pp{margin-right:auto}
+.qa{grid-template-columns:auto 1fr;gap:20px}.qa>img{height:58px}.qa p{font-size:15.5px}.qa div{grid-column:1/-1;justify-content:space-between;gap:20px;margin-top:10px}.qa div img{height:42px}
+}
+@media(max-width:760px){.pa h2{font-size:min(7.7vw,44px)}.hr{display:block}.hr .lk{margin-top:6px}.pj .w{grid-template-columns:1fr;gap:30px}.pj .im{position:relative;top:0;aspect-ratio:1/1;border-radius:28px}.pj .im video{object-position:50% 60%}.br{display:none}}
+
+.pp{position:relative}.pp span{display:grid;place-items:center}.pp .ann{position:absolute;inset:0;width:44px;height:44px;transform:rotate(-90deg)}.pp circle{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-dasharray:100;stroke-dashoffset:100}
+
+/* au téléphone, l'écran d'ordinateur glisse un peu moins vite que sa carte quand on passe d'un domaine à l'autre */
+@supports (animation-timeline:view()){@media(max-width:999px) and (prefers-reduced-motion:no-preference){.ds{view-timeline:--ds inline}.ds .dm{animation:dsx linear both;animation-timeline:--ds;animation-range:cover 0% cover 100%}@keyframes dsx{from{transform:translateX(26%)}to{transform:translateX(-26%)}}}}
+/* ---- fond du haut de l'accueil : il suit l'heure de Paris, la vidéo est posée devant ---- */
+.he{position:relative;z-index:1}.he{--vh:calc(min(100vw - 24px,1240px)*.5625);--deb:max(150px,14.4vw)}
+.fd{position:absolute;z-index:-1;left:0;right:0;top:calc(-1*clamp(96px,13vh,140px));bottom:calc(var(--vh) - var(--deb));pointer-events:none}.fd i{position:absolute;inset:0;background:var(--im,none) 82% 100%/cover no-repeat}.fd i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--deb)*.8);background:linear-gradient(rgba(255,255,255,0),#fff)}
+[data-fond][data-heure] .he .su{color:rgba(29,29,31,.78)}[data-fond][data-heure] .he .sb-c{background:#fff;box-shadow:0 1px 2px rgba(20,40,80,.06),0 14px 34px -18px rgba(20,40,80,.4)}[data-fond][data-heure] .he .ct .lk{color:#076468}
+[data-fond][data-heure] .he:not(.px) .vs,[data-fond][data-heure] .he.px .vt{margin-top:clamp(84px,9vh,120px)}
+[data-fond][data-heure=nuit] .he h1{color:#fff}[data-fond][data-heure=nuit] .he .su{color:rgba(255,255,255,.82)}[data-fond][data-heure=nuit] .he .ct .lk{color:#fff}
+[data-fond=paris][data-heure=matin]{--im:url(/images/refonte/fonds/paris-matin.webp)}[data-fond=paris][data-heure=jour]{--im:url(/images/refonte/fonds/paris-jour.webp)}[data-fond=paris][data-heure=soir]{--im:url(/images/refonte/fonds/paris-soir.webp)}[data-fond=paris][data-heure=nuit]{--im:url(/images/refonte/fonds/paris-nuit.webp)}[data-fond=neige][data-heure=matin]{--im:url(/images/refonte/fonds/neige-matin.webp)}[data-fond=neige][data-heure=jour]{--im:url(/images/refonte/fonds/neige-jour.webp)}[data-fond=neige][data-heure=soir]{--im:url(/images/refonte/fonds/neige-soir.webp)}[data-fond=neige][data-heure=nuit]{--im:url(/images/refonte/fonds/neige-nuit.webp)}
+[data-fond][data-heure=nuit]:not(.defile) .hd-v{background:rgba(255,255,255,.95)}
+@media(min-width:500px) and (max-width:767px){[data-fond] .fd i{background-position:70.5% 100%}}
+@media(max-width:767px){.he{--deb:72px}[data-fond][data-heure] .he:not(.px) .vs,[data-fond][data-heure] .he.px .vt{margin-top:156px}}
+/* ---- la grande scène du haut : la vidéo monte à sa taille, Paris reste derrière et zoome, puis la suite glisse par-dessus Paris. Mesures --p* posées par la page. Rien que des transformations, jamais sur la vidéo. ---- */
+.px{overflow-x:clip}.px>.w{position:relative;z-index:1;transform-origin:50% 60%;animation:pxt linear both,pxw cubic-bezier(.4,.5,.65,1) both;animation-timeline:scroll(root),scroll(root);animation-range:0px calc(var(--pr)*.8),0px var(--pr)}@keyframes pxw{to{translate:0 var(--px)}}.px:has(.sb.rs)>.w{z-index:3}.px .sb-r{background:#fff}
+@keyframes pxt{45%{opacity:1}to{opacity:0;transform:scale(.88)}}
+.px .fd{bottom:-60px;overflow:clip}.px .fd i{display:block;position:sticky;inset:auto;top:0;height:var(--pb);margin-bottom:calc(var(--pb)*-1);transform-origin:100% 0;animation:pxz ease-out both,pxg linear both,pxu var(--pk,linear) both;animation-timeline:scroll(root),scroll(root),scroll(root);animation-range:0px calc(var(--pr)*.5),0px var(--pf),calc(var(--pr)*var(--pj,.14)) var(--pr)}.px .fd i::after{animation:pxv linear both;animation-timeline:scroll(root);animation-range:calc(var(--pr)*.2) calc(var(--pr)*.4)}@keyframes pxv{to{opacity:0}}
+@keyframes pxz{to{transform:scale(var(--ps))}}@keyframes pxg{to{scale:1.25}}@keyframes pxu{to{translate:0 var(--pu)}}
+@media(min-width:900px){.px{--pk:cubic-bezier(.1,.5,.45,1);--pj:.05}}
+.px .vt{position:relative;z-index:2;box-sizing:border-box;height:var(--pt);padding-bottom:var(--pg)}.px .vs{margin-top:0;animation:pxs cubic-bezier(.4,.5,.65,1) both;animation-timeline:scroll(root);animation-range:0px var(--pr)}@keyframes pxs{to{transform:translateY(var(--px))}}
+.px~.pf,.px~#dom,.px~#projet{position:relative;z-index:2;background:#fff}.px~.pf{border-radius:clamp(30px,3.4vw,48px) clamp(30px,3.4vw,48px) 0 0}
+/* le film avec le son prend la place de la boucle, dans le même cadre */
+.flm{position:absolute;z-index:3;inset:0;background:#000;animation:flm .4s both}.he .vid .flm{object-fit:contain}@keyframes flm{from{opacity:0}}

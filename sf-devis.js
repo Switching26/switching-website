@@ -1,0 +1,15 @@
+/* Devis d'une page formation : fenêtre, mêmes champs et même envoi que le site d'origine. */
+(function(){var D=document,H=D.documentElement,$=function(i){return D.getElementById(i)},q=function(s,r){return [].slice.call((r||D).querySelectorAll(s))},d=$('dq');if(!d)return;var sel={},f=d.querySelector('form'),er=d.querySelector('.er');
+function ouvre(){sfMenu(false);H.classList.add('dv-o');d.showModal()}
+function ferme(){d.classList.add('va');setTimeout(function(){d.classList.remove('va');d.close()},220)}
+d.addEventListener('close',function(){H.classList.remove('dv-o')});d.addEventListener('cancel',function(e){e.preventDefault();ferme()});
+q('[data-devis]').forEach(function(b){b.onclick=ouvre});q('[data-ferme]',d).forEach(function(b){b.onclick=ferme});d.addEventListener('click',function(e){if(e.target===d)ferme()});
+q('.chs',d).forEach(function(g){var o=g.querySelector('.on');if(o)sel[g.dataset.g]=o.textContent.trim();g.addEventListener('click',function(e){var b=e.target.closest('.ch');if(!b||b.dataset.fixed)return;var was=b.classList.contains('on');q('.ch',g).forEach(function(c){c.classList.remove('on')});if(!was){b.classList.add('on');sel[g.dataset.g]=b.textContent.trim()}else delete sel[g.dataset.g];if(g.dataset.g==='financement')$('qbOrg').hidden=!(sel.financement==='OPCO'||sel.financement==='Entreprise')})});
+f.addEventListener('input',function(e){er.hidden=true;e.target.classList.remove('ko')});
+function v(i){var e=$(i);return e?e.value.trim():''}
+f.addEventListener('submit',function(e){e.preventDefault();var ko=[['qbPre',!v('qbPre'),'votre prénom'],['qbNom',!v('qbNom'),'votre nom'],['qbMail',!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('qbMail')),'une adresse e-mail valide'],['qbTel',v('qbTel').replace(/\D/g,'').length<8,'votre téléphone']].filter(function(p){$(p[0]).classList.toggle('ko',p[1]);return p[1]});
+ er.hidden=!ko.length;if(ko.length){er.textContent='Il manque '+ko.map(function(p){return p[2]}).join(', ')+'.';$(ko[0][0]).focus();return}
+ if(!$('qbOk').checked){$('qbOk').focus();return}
+ var b=f.querySelector('[type=submit]');b.disabled=true;b.textContent='Envoi…';
+ fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'formation',secteur:d.dataset.formation,statut:sel.statut||null,financement:sel.financement||null,prenom:v('qbPre'),nom:v('qbNom'),email:v('qbMail'),indicatif:v('qbInd'),tel:v('qbTel'),modalite:sel.modalite||'À distance',entreprise:v('qbEnt')||null,message:v('qbMsg')||null})}).then(function(r){if(r.ok)return r.json();return r.json().catch(function(){return{}}).then(function(j){throw r.status===429||r.status===400?j.error:''})}).then(function(){$('qbWho').textContent=v('qbPre')+', ';f.hidden=true;d.querySelector('.dqo').hidden=false}).catch(function(m){er.textContent=(typeof m==='string'&&m?m.replace(/\.?$/,'.')+' Vous pouvez aussi nous appeler':"Votre demande n'est pas partie. Réessayez, ou appelez-nous")+' au 06 95 18 50 57.';er.hidden=false;b.disabled=false;b.textContent='Réessayer'})});
+})();

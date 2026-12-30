@@ -39,7 +39,7 @@ function staticHeaders(res, filePath) {
   }
   // HTML and executable assets retain immediate revalidation: a deployment
   // must not leave an old form/chatbot script cached under its existing name.
-  if (['.html', '.css', '.js', '.xml', '.txt'].includes(ext)) {
+  if (['.html', '.css', '.js', '.json', '.xml', '.txt'].includes(ext)) {
     res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   } else {
     // Existing media/fonts are not content-hashed. Avoid immutable/year-long

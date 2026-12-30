@@ -916,6 +916,7 @@ const ALLOWED_STATIC_EXT = new Set([
   '.webm', '.pdf',
 ]);
 // Spreadsheets offered for download live in /documents/ only (see the filter below).
+// /sf-formations.json (list read by the site search) is the only public .json.
 app.use((req, res, next) => {
   // req.path is the RAW path: decode + normalize dot segments and duplicate
   // slashes first, otherwise variants like /static/../server.js, //server.js
@@ -934,7 +935,7 @@ app.use((req, res, next) => {
     p.startsWith('/data/') ||
     p.startsWith('/node_modules/') ||
     hasDotSegment ||
-    (ext !== '' && !ALLOWED_STATIC_EXT.has(ext) && !(ext === '.xlsx' && p.startsWith('/documents/')))
+    (ext !== '' && !ALLOWED_STATIC_EXT.has(ext) && !(ext === '.xlsx' && p.startsWith('/documents/')) && p !== '/sf-formations.json')
   ) {
     return res.status(404).send('Not found');
   }
