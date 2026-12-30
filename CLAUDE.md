@@ -32,6 +32,7 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 | `sf-form.js` | formulaire en cinq étapes |
 | `sf-entreprise.*` | page Entreprises : lieux, scène des équipes, demande de devis ou d'appel avec choix du jour et de l'heure |
 | `mail-entreprise.cjs` | les deux mails de la page Entreprises (celui de Samuel, celui du client) ; jamais servi au public |
+| `chatbot.js` | l'assistant « Une question ? » : style, structure et logique ; chargé par `sf.js` au premier toucher, augmenter son `?v=` dans `sf.js` à chaque retouche |
 | `sf-formations.json` | liste lue par la recherche |
 | `compteur.js`, `visites.cjs` | compteur de visites, appelé par `sf.js` (détail : `AUDIENCE.md`) |
 
