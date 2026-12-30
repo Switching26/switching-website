@@ -18,7 +18,9 @@
   var WELCOME_TEXT = 'Bonjour ! Je suis l\'Assistant Switching Formation. Comment puis-je vous aider ?';
   var WELCOME_BUTTONS = ['Je cherche une formation', 'Question sur le financement', 'Demander un devis'];
   var WELCOME_ICONS = ['search', 'euro', 'doc'];
-  var LIMIT_TEXT = 'Pour continuer, appelez-nous au <a href="' + PHONE_HREF + '">' + PHONE + '</a>';
+  var LIMIT_TEXT = 'Pour continuer, appelez-nous au ' + PHONE + '.';
+  // Panne, plafond atteint, réseau coupé ou réponse trop longue : le visiteur garde toujours un moyen de nous joindre
+  var PANNE_TEXT = 'Je n’arrive pas à vous répondre pour le moment. Vous pouvez nous appeler au ' + PHONE + ', du lundi au vendredi, de 9\u00a0h à 19\u00a0h\u00a030, ou réessayer dans un instant.';
 
   var VISITOR_STORAGE_KEY = 'sf-visitor-id';
   var CONV_STORAGE_KEY = 'sf-chat-conv-id';
@@ -110,7 +112,7 @@
 /* Messages */
 .sf-chat-msg-bot{overflow-wrap:break-word;font-size:17px;line-height:1.5}
 .sf-chat-msg-bot strong{font-weight:600}
-.sf-chat-msg-bot a{color:var(--ac);font-weight:500}
+.sf-chat-msg-bot a{color:var(--ac);font-weight:500;white-space:nowrap}
 .sf-chat-msg-bot .sfc-tw{opacity:0;animation:sfc-mot .32s ease-out forwards}
 @keyframes sfc-mot{to{opacity:1}}
 .sf-chat-msg-user{display:flex;justify-content:flex-end;transform-origin:100% 100%}
@@ -118,7 +120,7 @@
 .sf-chat-msg-user.neuf{animation:sfc-part .42s var(--ap) both}
 @keyframes sfc-part{from{opacity:0;transform:translateY(26px)}}
 @keyframes sfc-vient{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.sf-chat-error{color:#b3261e}
+.sf-chat-error{animation:sfc-vient .35s var(--ap) both}
 .sf-chat-buttons{display:flex;flex-wrap:wrap;gap:8px}
 .sf-chat-btn{min-height:46px;padding:10px 19px;border-radius:23px;background:color-mix(in srgb,var(--ac) 11%,#fff);color:#07585b;font-weight:500;font-size:16px;line-height:1.25;opacity:0;animation:sfc-vient .42s var(--ap) forwards;transition:background .3s}
 .sf-chat-btn:active{background:color-mix(in srgb,var(--ac) 20%,#fff)}
@@ -376,6 +378,7 @@
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
       .replace(/__(.+?)__/g, '<strong>$1</strong>')
       .replace(/_(.+?)_/g, '<em>$1</em>')
+      .split(PHONE).join('<a href="' + PHONE_HREF + '">' + PHONE + '</a>') // notre numéro se touche, partout où il est écrit
       .replace(/\n/g, '<br>');
   }
 
@@ -915,16 +918,13 @@
 
         saveSession();
         montreReponse(bubbleEl);
-      }).catch(function(err) {
+      }).catch(function() {
         clearTimeout(fetchTimeout);
         isSending = false;
         removeTyping();
-        var errText = err && err.name === 'AbortError'
-          ? 'La réponse a pris trop de temps. Veuillez réessayer.'
-          : 'Désolé, une erreur est survenue. Veuillez réessayer.';
-        messages.push({ role: 'bot', text: errText, buttons: [] });
+        messages.push({ role: 'bot', text: PANNE_TEXT, buttons: [] });
         saveSession();
-        var errEl = renderBotBubble(errText, false);
+        var errEl = renderBotBubble(PANNE_TEXT, false);
         errEl.classList.add('sf-chat-error');
         messagesEl.appendChild(errEl);
         scrollToBottom();
