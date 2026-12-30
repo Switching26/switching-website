@@ -73,5 +73,6 @@ ces données, les limites décrites plus haut ; `audience.cjs` reste inchangé �
 - Fichiers `DB_DIR/visites/visites-AAAA-MM.json`, mode 0600. IP et nom de ligne effacés après 30 jours.
 - Pages comptées : celles du plan du site, plus toute page HTML de la racine qui charge `/sf.js` (jeu Excel, suite du blog) ; jamais la 404 ni l'administration.
 - Provenance sûre : lien cliquable marqué `?utm_source=instagram`, `linkedin`, `youtube`… Sans marque, la provenance vient du navigateur, quand il la donne.
-- Ville : en-tête `X-Visite-Ville` posé par une règle Cloudflare (zone, règles d'en-têtes) sur la seule adresse `/api/v`. Le pays arrive sans réglage.
+- Robots : nom connu, navigateur piloté, réseau de Google, Meta ou d'un hébergeur (`RESEAUX_ROBOTS`), ou page ouverte qui ne redonne jamais signe de vie (ni 4 s de lecture, ni départ).
+- Ville et réseau (numéro de l'opérateur) : en-têtes `X-Visite-Ville` et `X-Visite-Reseau` posés par une règle Cloudflare (zone, règles d'en-têtes) sur la seule adresse `/api/v`. Le pays arrive sans réglage.
 - Essais : `node test-visites.cjs`. La page donnees.html décrit exactement ces données : les changer ensemble.

@@ -9,7 +9,7 @@
   try{if(e==='fin'&&navigator.sendBeacon){navigator.sendBeacon('/api/v',new Blob([b],{type:'application/json'}));return}
    fetch('/api/v',{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true}).catch(function(){})}catch(x){}}
  function debut(){if(document.visibilityState!=='visible')return;clearInterval(timer);
-  dire(vue?'la':'vue');vue=1;timer=setInterval(function(){dire('la')},20000)}
+  if(!vue)setTimeout(function(){if(document.visibilityState==='visible')dire('la')},4000);dire(vue?'la':'vue');vue=1;timer=setInterval(function(){dire('la')},20000)}
  function pause(){clearInterval(timer);if(vue)dire('fin')}
  setTimeout(debut,1000);
  document.addEventListener('visibilitychange',function(){document.visibilityState==='visible'?setTimeout(debut,vue?0:1000):pause()});

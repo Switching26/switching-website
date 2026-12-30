@@ -35,12 +35,19 @@ const attendre = () => new Promise(x => setTimeout(x, 20));
   vue({ ip: '2a01:cb00:1:1::a' }); vue({ ip: '2a01:cb00:1:1:ffff::b' }); assert.equal(lire('stats', {}).visites, 2);
   vue({ ip: '91.1.1.1', h: { 'sec-gpc': '1', 'cf-ipcountry': 'FR' } }); vue({ ip: '91.1.1.1', h: { 'sec-gpc': '1' } }); assert.equal(lire('stats', {}).visites, 3);
   assert(!JSON.stringify(lire('jour', {})).includes('91.1.1.1'));
+  // Vérificateurs de liens (Google, Meta) : réseau connu, ou page ouverte sans jamais redonner signe de vie. Opérateur mobile reconnu.
+  const n1 = lire('stats', {});
+  vue({ ip: '31.13.1.1', h: { 'x-visite-reseau': '32934' } }); assert.equal(lire('stats', {}).robots, n1.robots + 1);
+  vue({ ip: '93.1.1.1' }, { s: 'youtube' }); vue({ ip: '93.2.2.2', h: { 'x-visite-reseau': '51207' } }, { s: 'instagram' }); assert.equal(lire('stats', {}).visites, n1.visites + 2);
+  t += 4000; appel('/api/v', { ip: '93.2.2.2', corps: { e: 'la', p: '/' } }); t += 120000; { const s2 = lire('stats', {}), l = lire('jour', {}).visites;
+    assert.equal(s2.visites, n1.visites + 1); assert.equal(s2.robots, n1.robots + 2); assert.equal(s2.sources.YouTube, undefined); assert.equal(s2.sources.Instagram, 1);
+    assert.equal(l.find(x => x.ip === '93.1.1.1').robot, 1); assert.equal(l.find(x => x.ip === '93.2.2.2').operateur, 'Free'); assert.equal(l.find(x => x.ip === '93.2.2.2').robot, undefined); }
   // Provenances.
   const P = (ref, utm = '', c = '', nav = '') => provenance(ref, utm, c, nav).src;
   assert.deepEqual([P('https://l.instagram.com/'), P('', 'ig'), P('', '', '', 'Appli Instagram'), P('https://mail.google.com/'), P('https://gemini.google.com/'), P('android-app://com.google.android.gm/'), P('https://www.google.fr/'), P('https://www.moncompteformation.gouv.fr/x'), P('https://candidat.francetravail.fr/'), P('https://chatgpt.com/'), P('', '', 'fb'), P(''), P('https://blog.fr/')],
     ['Instagram', 'Instagram', 'Instagram', 'Mail', 'IA', 'Mail', 'Google', 'Mon Compte Formation', 'France Travail', 'IA', 'Facebook', 'Adresse tapée ou inconnue', 'Autre site']);
   // Jour de Paris : 23 h 30 UTC est déjà le lendemain ; la même personne y fait une nouvelle visite.
-  t = Date.parse('2026-12-30T23:30:00Z'); vue(); assert.equal(lire('stats', { de: '2026-12-31', a: '2026-12-31' }).visites, 1); assert.equal(lire('stats', {}).heures[0], 1);
+  t = Date.parse('2026-12-30T23:30:00Z'); vue(); t += 4000; appel('/api/v', { corps: { e: 'la', p: '/' } }); assert.equal(lire('stats', { de: '2026-12-31', a: '2026-12-31' }).visites, 1); assert.equal(lire('stats', {}).heures[0], 1);
   // Clé obligatoire ; redémarrage sans perte ; fichier privé.
   assert.equal(appel('/api/visites/stats', {}).code, 401); const avant = lire('stats', {}); v.close(); ({ v, r } = faire()); assert.deepEqual(lire('stats', {}), avant);
   const f = path.join(dossier, 'visites-2026-12.json'); assert.equal(fs.statSync(f).mode & 0o777, 0o600);
