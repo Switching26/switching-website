@@ -8,6 +8,7 @@ const claudeCode = require('./ai-client.cjs');
 const { publicCompression, staticHeaders } = require('./static-delivery.cjs');
 const { createAudience } = require('./audience.cjs');
 const mailEntreprise = require('./mail-entreprise.cjs');
+const { createVisites } = require('./visites.cjs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -858,6 +859,13 @@ const audience = createAudience({
   sitemap: path.join(__dirname, 'sitemap.xml'),
   token: process.env.AUDIENCE_READ_TOKEN,
 });
+const visites = createVisites({
+  dossier: path.join(DB_DIR, 'visites'),
+  sitemap: path.join(__dirname, 'sitemap.xml'),
+  token: process.env.VISITES_TOKEN,
+  maison: process.env.VISITES_MAISON || '',
+  ipDe: visitorIp,
+});
 
 let db;
 
@@ -1098,6 +1106,7 @@ async function sendChatNotification(convId, page, messages) {
 
 // A separate read-only key grants access only to anonymous page counters.
 app.get('/api/audience', audience.report);
+visites.brancher(app);
 
 // Rate-limit lead submissions: 5 / 10 min per IP + 30 / 10 min global
 // (each submission sends notification emails).
@@ -1529,11 +1538,12 @@ initDB().then(() => {
     console.log('SIGTERM received — shutting down gracefully');
     server.close(() => {
       audience.close();
+      visites.close();
       console.log('Server closed');
       process.exit(0);
     });
     // Force exit after 5s if connections don't close
-    setTimeout(() => { audience.close(); process.exit(0); }, 5000);
+    setTimeout(() => { audience.close(); visites.close(); process.exit(0); }, 5000);
   });
 }).catch(err => {
   console.error('Failed to initialize database:', err);

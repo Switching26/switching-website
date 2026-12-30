@@ -130,3 +130,5 @@ function glisse(bar){if(bar._gl)return;bar._gl=1;
  var ro=new ResizeObserver(function(){bar.classList.toggle('gl-f',bar.scrollWidth<=bar.clientWidth+2);if(cur>=0&&!raf){vise(cur);pose()}else if(cur>=0)vise(cur)});ro.observe(bar);O.forEach(function(o){ro.observe(o)});va(actif(),1)}
 D.addEventListener('pointerdown',function m(){D.documentElement.classList.add('mvs');D.removeEventListener('pointerdown',m)});window.sfGlisse=glisse;[].forEach.call(D.querySelectorAll('[data-glisse]'),glisse);
 })();
+// Compteur de visites (visites.cjs) : sans cookie, chargé après le reste
+(function(){var s=document.createElement('script');s.src='/compteur.js';s.async=true;document.head.appendChild(s)})();

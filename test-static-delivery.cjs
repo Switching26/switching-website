@@ -18,7 +18,7 @@ async function main() {
     'formation-excel-vba-cpf.html', 'formation-word-cpf.html',
     'formation-powerpoint-cpf.html', 'formation-anglais-cpf.html',
     'formation-photoshop-cpf.html', 'formation-silae-paie-cpf.html'];
-  for (const name of [...pages, 'server.js', 'ai-client.cjs', 'static-delivery.cjs', 'audience.cjs', 'mail-entreprise.cjs',
+  for (const name of [...pages, 'server.js', 'ai-client.cjs', 'static-delivery.cjs', 'audience.cjs', 'visites.cjs', 'mail-entreprise.cjs',
     'style-index.css', 'chatbot.js', 'robots.txt', 'sitemap.xml',
     'google3a68c31226138741.html']) {
     fs.copyFileSync(path.join(__dirname, name), path.join(scratch, name));

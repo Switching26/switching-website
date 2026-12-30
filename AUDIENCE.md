@@ -57,3 +57,19 @@ régression gzip/Brotli/cache/admin, API privée, collecte et sauvegarde à l'ar
 
 Rollback : retirer AUDIENCE_READ_TOKEN désactive le module au prochain redémarrage.
 Conserver le fichier de compteurs ; aucune migration de submissions.db.
+
+# Compteur de visites (`visites.cjs` + `compteur.js`)
+
+Demandé par Samuel le 30/12/2026 : vraies personnes, provenance, adresse IP, direct. Il remplace, pour
+ces données, les limites décrites plus haut ; `audience.cjs` reste inchangé à côté.
+
+- Une adresse IP (IPv6 : /64) = une visite par jour, heure de Paris. DNT/GPC : comptés, sans adresse ni détail.
+- Page chargée par `sf.js` → `/compteur.js` → `POST /api/v` après 1 s d'affichage, puis toutes les 20 s.
+- Robots marqués, pas comptés : navigateur piloté, nom connu, ligne d'un centre de serveurs.
+- Samuel n'est pas compté : `VISITES_MAISON` (adresses de la box), lien `/api/visites/moi?c=…` à ouvrir une fois
+  par appareil (cookie `sf_moi`), et toute adresse qui lit les chiffres ce jour-là.
+- `VISITES_TOKEN` (32 caractères au moins) active tout ; sans lui, rien n'est enregistré. Lecture avec
+  `X-Visites-Token` : `/api/visites/direct`, `/stats?de=&a=`, `/jour?j=`.
+- Fichiers `DB_DIR/visites/visites-AAAA-MM.json`, mode 0600. IP et nom de ligne effacés après 30 jours.
+- Ville : demande le réglage Cloudflare « Add visitor location headers ». Le pays arrive sans réglage.
+- Essais : `node test-visites.cjs`. La page donnees.html décrit exactement ces données : les changer ensemble.

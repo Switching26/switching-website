@@ -33,6 +33,7 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 | `sf-entreprise.*` | page Entreprises : lieux, scène des équipes, demande de devis ou d'appel avec choix du jour et de l'heure |
 | `mail-entreprise.cjs` | les deux mails de la page Entreprises (celui de Samuel, celui du client) ; jamais servi au public |
 | `sf-formations.json` | liste lue par la recherche |
+| `compteur.js`, `visites.cjs` | compteur de visites, appelé par `sf.js` (détail : `AUDIENCE.md`) |
 
 Les pages HTML font foi : on les modifie directement. Une règle commune va dans la feuille commune, jamais recopiée page par page. Les scripts Python de `tools/` fabriquaient l'ancien design et s'arrêtent d'eux-mêmes (`tools/LISEZMOI.md`). `hiver.js`, `nav-glass.*`, `cartes-domaines.css`, `style-index.css`, `end-block.css` et les autres feuilles sans préfixe `sf` viennent de l'ancien site : ne pas les rappeler (`chatbot.js` et `video-formation.js` servent toujours).
 
