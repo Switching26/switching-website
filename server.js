@@ -8,7 +8,7 @@ const claudeCode = require('./ai-client.cjs');
 const garde = require('./assistant-garde.cjs');
 const { publicCompression, staticHeaders } = require('./static-delivery.cjs');
 const { createAudience } = require('./audience.cjs');
-const mailEntreprise = require('./mail-entreprise.cjs');
+const mails = require('./mails-demandes.cjs');
 const { createVisites } = require('./visites.cjs');
 
 const app = express();
@@ -295,19 +295,6 @@ function formatDateFR(date = new Date()) {
   return parts.day + '/' + parts.month + '/' + parts.year + ' à ' + parts.hour + 'h' + parts.minute;
 }
 
-// Visitor-supplied fields land inside the HTML of the internal notification
-// mail and of the prospect confirmation. Escape them so a crafted "message" or
-// "nom" cannot inject markup (fake button, fake link) into a mail we send.
-function escapeHtml(value) {
-  return String(value == null ? '' : value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-// Same, plus line breaks preserved — for the free-text message block.
 // Visited page: the widget sends a bare slug ("formation-silae-paie-cpf").
 // Turn it into the page's real title + public link, so the admin mails say
 // which page it was instead of a technical name (Samuel, 19/11/2026).
@@ -327,115 +314,33 @@ function pageInfo(slug) {
   pageInfoCache.set(slug, info);
   return info;
 }
+// Kept in the stored request (the admin page shows it as text).
 function pageLine(slug) {
   const info = pageInfo(slug);
   return info ? (info.url ? info.title + ' — ' + info.url : info.title) : null;
 }
-// Escaped text -> clickable links, only for our own site's pages.
-function linkifySite(escaped) {
-  return escaped.replace(/https:\/\/www\.switching-formation\.fr\/[a-z0-9\/.-]*/g,
-    u => '<a href="' + u + '" style="color:#0E7C80;text-decoration:underline;">' + u + '</a>');
+
+// "mercredi 30 décembre 2026 à 15 h 14", Paris time: the date written in the mails we receive.
+function dateLongue(date = new Date()) {
+  const jour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date)) p[x.type] = x.value;
+  return jour + ' à ' + Number(p.hour) + ' h ' + p.minute;
 }
 
-function escapeHtmlMultiline(value) {
-  return escapeHtml(value).replace(/\r?\n/g, '<br>');
+// Page the request came from. The form sends it; a page still open with the older script does not.
+const PAGE_PAR_SOURCE = { accueil: 'index', entreprise: 'formation-entreprise', documentation: 'documentation', inscription: 'inscription' };
+function pageDe(data) {
+  const info = pageInfo(data.page) || pageInfo(PAGE_PAR_SOURCE[data.source]);
+  return info && info.url ? info : null;
 }
 
-function getPageLabel(source) {
-  if (source === 'documentation') return 'Page Documentation';
-  if (source === 'inscription' || source === 'devis') return 'Formulaire Devis';
-  if (source === 'chatbot') return 'Chatbot IA';
-  if (source === 'formation') return 'Page formation';
-  if (source === 'mmfcpf') return 'Site Mes Meilleures Formations CPF';
-  if (source === 'entreprise') return 'Page Entreprises';
-  return 'Formulaire Accueil';
-}
-
-function buildProspectEmail(data) {
-  const vars = {
-    '{{PRENOM}}': escapeHtml(data.prenom),
-    '{{NOM}}': escapeHtml(data.nom),
-    '{{FORMATION}}': escapeHtml(data.secteur || 'Non précisée')
-  };
-  let html = data.source === 'mmfcpf' ? TEMPLATE_PROSPECT_MMFCPF : TEMPLATE_PROSPECT;
-  for (const [k, v] of Object.entries(vars)) {
-    html = html.split(k).join(v);
-  }
-  return html;
-}
-
-function buildAdminEmail(data, dateFR, pageLabel) {
-  const tel = data.tel ? ((data.indicatif ? data.indicatif.replace(/[^+0-9]/g, '') + ' ' : '') + data.tel) : 'Non renseigné';
-  const isChatbot = data.source === 'chatbot';
-
-  // Source badge colors
-  let sourceBg = 'rgba(16,171,175,.15)';
-  let sourceColor = '#0E9599';
-  let sourceLabel = pageLabel;
-  if (data.source === 'mmfcpf') {
-    sourceBg = 'rgba(27,79,156,.15)';
-    sourceColor = '#1B4F9C';
-    sourceLabel = 'Mes Meilleures Formations CPF';
-  } else if (isChatbot) {
-    sourceBg = 'rgba(99,102,241,.15)';
-    sourceColor = '#6366F1';
-    sourceLabel = 'Chatbot IA';
-  } else if (data.source === 'inscription' || data.source === 'devis') {
-    sourceBg = 'rgba(59,130,246,.15)';
-    sourceColor = '#3B82F6';
-    sourceLabel = 'Formulaire Devis';
-  } else if (data.source === 'formation') {
-    sourceLabel = 'Page formation';
-  } else {
-    sourceLabel = 'Formulaire Accueil';
-  }
-
-  // Build transcript section for chatbot submissions
-  let transcriptSection = '';
-  if (isChatbot && data._transcript && data._transcript.length > 0) {
-    transcriptSection = '<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin-top:16px;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>';
-    transcriptSection += '<p style="margin:14px 0 8px;font-size:9px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:1.2px;">Conversation complète</p>';
-    transcriptSection += buildTranscriptHtml(data._transcript);
-  }
-
-  const vars = {
-    '{{PRENOM}}': escapeHtml(data.prenom),
-    '{{NOM}}': escapeHtml(data.nom),
-    '{{EMAIL}}': escapeHtml(data.email || 'Non renseigné'),
-    '{{TEL}}': escapeHtml(tel),
-    '{{FORMATION}}': escapeHtml(data.secteur || 'Non précisée'),
-    '{{STATUT}}': escapeHtml(data.statut || 'Non précisé'),
-    '{{FINANCEMENT}}': escapeHtml(data.financement || 'Non précisé'),
-    '{{VILLE}}': escapeHtml(data.ville || 'Non renseignée'),
-    '{{ENTREPRISE}}': escapeHtml(data.entreprise || 'Non renseignée'),
-    '{{MODALITE}}': escapeHtml(data.modalite || 'Non précisée'),
-    '{{MESSAGE}}': linkifySite(escapeHtmlMultiline(data.message || 'Aucun message')),
-    '{{ANCIENNETE}}': escapeHtml(data.anciennete || 'Non précisé'),
-    '{{MESSAGE_SECTION}}': (data.message || '').trim()
-      ? `<tr><td style="padding:22px 28px 0;">
-<p style="margin:0 0 6px;font-size:9px;font-weight:700;color:#A9B4C4;text-transform:uppercase;letter-spacing:1.2px;">Son message</p>
-<p style="margin:0;font-size:14px;color:#3C4A5C;line-height:1.7;background:#F8FAFC;padding:14px 16px;border-radius:10px;border-left:3px solid #1B4F9C;">${linkifySite(escapeHtmlMultiline(data.message.trim()))}</p>
-</td></tr>`
-      : '',
-    '{{DATE}}': dateFR,
-    '{{PAGE}}': pageLabel,
-    '{{SOURCE}}': sourceLabel,
-    '{{SOURCE_BG}}': sourceBg,
-    '{{SOURCE_COLOR}}': sourceColor,
-    '{{TRANSCRIPT_SECTION}}': transcriptSection
-  };
-  let html = data.source === 'mmfcpf' ? TEMPLATE_ADMIN_MMFCPF : TEMPLATE_ADMIN;
-  for (const [k, v] of Object.entries(vars)) {
-    html = html.split(k).join(v);
-  }
-  return html;
-}
-
-// The confirmation goes to whatever address was typed: never relay a link in it.
+// The confirmation goes to whatever address was typed: never relay a link in it, bare domains included
+// (mail apps turn "exemple.com" into a link).
 function sansLiens(data) {
   const out = {};
   for (const [k, v] of Object.entries(data)) {
-    out[k] = k !== 'email' && typeof v === 'string' && /https?:|www\.|:\/\//i.test(v) ? '' : v;
+    out[k] = k !== 'email' && typeof v === 'string' && /https?:|www\.|:\/\/|[a-z0-9-]{2,}\.[a-z]{2,}/i.test(v) ? '' : v;
   }
   return out;
 }
@@ -446,388 +351,30 @@ async function sendEmails(data) {
     return;
   }
   console.log('📧 Sending emails for submission:', data.prenom, data.nom, '| source:', data.source);
-  const dateFR = formatDateFR();
-  const pageLabel = getPageLabel(data.source);
   const promises = [];
-  const entreprise = data.source === 'entreprise';
+  const page = pageDe(data);
 
-  // 1) Email to prospect
+  // 1) Email to prospect. The page link only when it is the page of the requested training.
   if (data.email && !data._sansAccuse) {
     console.log('  → Prospect email to:', data.email);
     promises.push(
-      gmailSend(
-        data.email,
-        entreprise ? mailEntreprise.OBJET_CLIENT : (data.source === 'mmfcpf' ? 'Mes Meilleures Formations CPF' : 'Switching Formation') + ' — Votre demande a bien été reçue',
-        entreprise ? mailEntreprise.mailClient(sansLiens(data)) : buildProspectEmail(data)
-      ).then(r => console.log('  ✓ Prospect email sent:', r.id))
-       .catch(err => console.error('  ✗ Prospect email FAILED:', err.message))
+      gmailSend(data.email, mails.OBJET_CLIENT, mails.mailClient(sansLiens(data), data.source === 'formation' ? page : null))
+        .then(r => console.log('  ✓ Prospect email sent:', r.id))
+        .catch(err => console.error('  ✗ Prospect email FAILED:', err.message))
     );
   }
 
   // 2) Email to admin
-  const sourceTag = data.source === 'mmfcpf' ? '[MMFCPF]' : data.source === 'chatbot' ? '[Chatbot]' : (data.source === 'inscription' || data.source === 'devis' || data.source === 'formation') ? '[Devis]' : '[Formulaire]';
-  const adminSubject = entreprise ? mailEntreprise.objetAdmin(data) : '🎯 ' + sourceTag + ' Nouveau prospect — ' + (data.prenom || '') + ' ' + (data.nom || '') + ' — ' + (data.secteur || 'Non précisée');
   const adminTo = data.source === 'mmfcpf' ? NOTIFY_EMAIL_MMFCPF : NOTIFY_EMAIL;
   console.log('  → Admin email to:', adminTo);
   promises.push(
-    gmailSend(
-      adminTo,
-      adminSubject,
-      entreprise ? mailEntreprise.mailAdmin(data, dateFR) : buildAdminEmail(data, dateFR, pageLabel)
-    ).then(r => console.log('  ✓ Admin email sent:', r.id))
-     .catch(err => console.error('  ✗ Admin email FAILED:', err.message))
+    gmailSend(adminTo, mails.objetRecu(data), mails.mailRecu(data, dateLongue(), page))
+      .then(r => console.log('  ✓ Admin email sent:', r.id))
+      .catch(err => console.error('  ✗ Admin email FAILED:', err.message))
   );
 
   await Promise.all(promises);
 }
-
-// ─── EMAIL TEMPLATES (inline HTML) ───
-const TEMPLATE_PROSPECT = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f4f3ef;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" style="padding:12px 16px 24px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:560px;max-width:560px;">
-<tr><td align="center" style="padding-bottom:24px;">
-<img src="https://web-production-0c02.up.railway.app/static/fav-sf-web.png" alt="Switching Formation" width="48" height="48" style="border-radius:12px;display:block;">
-</td></tr>
-<tr><td>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:16px;overflow:hidden;">
-<tr><td style="padding:32px 36px 0;">
-<h1 style="font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;color:#1a1a1a;margin:0 0 6px;letter-spacing:-.3px;">Demande bien reçue ✓</h1>
-<p style="font-size:13px;color:#999;margin:0 0 24px;">Nous revenons vers vous très rapidement.</p>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-</td></tr>
-<tr><td style="padding:24px 36px;">
-<p style="margin:0 0 14px;line-height:1.7;font-size:14px;color:#444;">Bonjour <strong style="color:#1a1a1a;">{{PRENOM}} {{NOM}}</strong>,</p>
-<p style="margin:0 0 14px;line-height:1.7;font-size:14px;color:#444;">Merci pour votre intérêt pour la formation <strong style="color:#10ABAF;">{{FORMATION}}</strong>. Votre demande a bien été enregistrée.</p>
-<p style="margin:0 0 18px;line-height:1.7;font-size:14px;color:#444;">Un conseiller pédagogique vous <strong style="color:#1a1a1a;">recontactera sous 24h</strong> pour :</p>
-</td></tr>
-<tr><td style="padding:0 36px 4px;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-<tr><td style="padding:16px 0;border-bottom:1px solid #f0f0ee;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;padding-right:16px;" width="40"><div style="width:36px;height:36px;border-radius:50%;background:#f4f3ef;text-align:center;line-height:36px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#10ABAF;">1</div></td>
-<td style="vertical-align:middle;"><p style="margin:0;font-size:14px;font-weight:600;color:#1a1a1a;">Échange sur vos objectifs</p><p style="margin:3px 0 0;font-size:12px;color:#999;line-height:1.5;">On fait le point sur votre niveau et vos besoins.</p></td>
-</tr></table>
-</td></tr>
-<tr><td style="padding:16px 0;border-bottom:1px solid #f0f0ee;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;padding-right:16px;" width="40"><div style="width:36px;height:36px;border-radius:50%;background:#f4f3ef;text-align:center;line-height:36px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#10ABAF;">2</div></td>
-<td style="vertical-align:middle;"><p style="margin:0;font-size:14px;font-weight:600;color:#1a1a1a;">Programme personnalisé</p><p style="margin:3px 0 0;font-size:12px;color:#999;line-height:1.5;">On vous envoie le programme détaillé et le devis.</p></td>
-</tr></table>
-</td></tr>
-<tr><td style="padding:16px 0;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;padding-right:16px;" width="40"><div style="width:36px;height:36px;border-radius:50%;background:#f4f3ef;text-align:center;line-height:36px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#10ABAF;">3</div></td>
-<td style="vertical-align:middle;"><p style="margin:0;font-size:14px;font-weight:600;color:#1a1a1a;">Aide au financement</p><p style="margin:3px 0 0;font-size:12px;color:#999;line-height:1.5;">CPF, OPCO, France Travail — on identifie la meilleure option.</p></td>
-</tr></table>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding:24px 36px 28px;">
-<p style="margin:0 0 20px;line-height:1.7;font-size:14px;color:#444;">Une question ? Appelez-nous au <strong><a href="tel:+33695185057" style="color:#10ABAF;text-decoration:none;">06 95 18 50 57</a></strong></p>
-<div style="text-align:center;">
-<a href="https://www.switching-formation.fr/formations" style="display:inline-block;padding:14px 36px;background:#10ABAF;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:100px;">Voir nos formations</a>
-</div>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:16px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:14px;overflow:hidden;">
-<tr><td style="padding:22px 28px;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:top;padding-right:16px;"><img src="https://web-production-0c02.up.railway.app/static/fav-sf-web.png" alt="SF" width="40" height="40" style="border-radius:10px;display:block;"></td>
-<td style="vertical-align:top;">
-<p style="margin:0;font-size:15px;font-weight:700;color:#1a1a1a;">Switching Formation</p>
-<p style="margin:3px 0 0;font-size:10px;color:#10ABAF;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;">Organisme certifié Qualiopi</p>
-<p style="margin:6px 0 0;font-size:11px;color:#999;">18 rue Coriolis, 75012 Paris</p>
-</td></tr></table>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin-top:14px;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:12px;"><tr>
-<td style="padding-right:6px;"><img src="https://web-production-0c02.up.railway.app/static/icon-phone.png" alt="" width="12" height="12" style="display:inline-block;vertical-align:middle;"></td>
-<td style="font-size:12px;color:#888;padding-right:16px;"><a href="tel:+33695185057" style="color:#888;text-decoration:none;">06 95 18 50 57</a></td>
-<td style="padding-right:6px;"><img src="https://web-production-0c02.up.railway.app/static/icon-email.png" alt="" width="12" height="12" style="display:inline-block;vertical-align:middle;"></td>
-<td style="font-size:12px;color:#888;padding-right:16px;"><a href="mailto:contact@switchingformation.com" style="color:#888;text-decoration:none;">contact&#64;switchingformation.com</a></td>
-</tr></table>
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:8px;"><tr>
-<td style="padding-right:6px;"><img src="https://web-production-0c02.up.railway.app/static/icon-globe.png" alt="" width="12" height="12" style="display:inline-block;vertical-align:middle;"></td>
-<td style="font-size:12px;"><a href="https://www.switching-formation.fr" style="color:#1a1a1a;text-decoration:none;font-weight:600;">switching-formation.fr</a></td>
-</tr></table>
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:14px;"><tr>
-<td style="padding-right:5px;"><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#E6F9F9;font-size:9px;color:#0E9599;font-weight:700;letter-spacing:.4px;">QUALIOPI</div></td>
-<td style="padding-right:5px;"><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#EEF2FF;font-size:9px;color:#4F46E5;font-weight:700;letter-spacing:.4px;">CPF</div></td>
-<td style="padding-right:5px;"><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#FFF7ED;font-size:9px;color:#EA580C;font-weight:700;letter-spacing:.4px;">OPCO</div></td>
-<td><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#F0F4FF;font-size:9px;color:#3B82F6;font-weight:700;letter-spacing:.4px;">FRANCE TRAVAIL</div></td>
-</tr></table>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:12px;text-align:center;">
-<p style="font-size:9px;color:#bbb;letter-spacing:.2px;">SIRET 910 375 716 00016 · NDA 11 94 11189 94 · Actions de formation et bilan de compétences</p>
-</td></tr>
-</table>
-</td></tr>
-</table>`;
-
-const TEMPLATE_ADMIN = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f4f3ef;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" style="padding:12px 16px 24px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:560px;max-width:560px;">
-<tr><td align="center" style="padding-bottom:24px;">
-<img src="https://web-production-0c02.up.railway.app/static/fav-sf-web.png" alt="SF" width="40" height="40" style="border-radius:10px;display:block;">
-</td></tr>
-<tr><td>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:16px;overflow:hidden;">
-<tr><td>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;background:#0F172A;border-radius:12px;overflow:hidden;margin:0;">
-<tr><td style="padding:20px 28px;">
-<p style="margin:0;font-size:18px;font-weight:700;color:#fff;">🎯 Nouveau prospect</p>
-<p style="margin:4px 0 0;font-size:12px;color:#94A3B8;">Reçu le {{DATE}} via <span style="display:inline-block;padding:2px 8px;border-radius:6px;background:{{SOURCE_BG}};color:{{SOURCE_COLOR}};font-weight:700;font-size:11px;letter-spacing:.3px;">{{SOURCE}}</span></p>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding:24px 28px 0;">
-<p style="margin:0 0 2px;font-size:9px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:1.2px;">Prospect</p>
-<p style="margin:0 0 16px;font-size:22px;font-weight:700;color:#1a1a1a;">{{PRENOM}} {{NOM}}</p>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-</td></tr>
-<tr><td style="padding:16px 28px;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Email</td>
-<td style="font-size:14px;padding:6px 0;"><a href="mailto:{{EMAIL}}" style="color:#10ABAF;text-decoration:none;font-weight:600;">{{EMAIL}}</a></td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Téléphone</td>
-<td style="font-size:14px;padding:6px 0;"><a href="tel:{{TEL}}" style="color:#10ABAF;text-decoration:none;font-weight:600;">{{TEL}}</a></td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Formation</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{FORMATION}}</td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Statut</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{STATUT}}</td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Financement</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{FINANCEMENT}}</td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Modalité</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{MODALITE}}</td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Ville</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{VILLE}}</td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Entreprise</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{ENTREPRISE}}</td>
-</tr>
-</table>
-</td></tr>
-<tr><td style="padding:0 28px 20px;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-<p style="margin:14px 0 0;font-size:9px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:1.2px;">Message</p>
-<p style="margin:6px 0 0;font-size:13px;color:#666;line-height:1.6;font-style:italic;background:#f9f9f7;padding:12px 16px;border-radius:8px;">{{MESSAGE}}</p>
-{{TRANSCRIPT_SECTION}}
-</td></tr>
-<tr><td style="padding:0 28px 28px;text-align:center;">
-<a href="mailto:{{EMAIL}}" style="display:inline-block;padding:12px 32px;background:#10ABAF;color:#fff;text-decoration:none;font-weight:700;font-size:13px;border-radius:100px;">Répondre au prospect →</a>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:12px;text-align:center;">
-<p style="font-size:9px;color:#bbb;letter-spacing:.2px;">SIRET 910 375 716 00016 · NDA 11 94 11189 94</p>
-</td></tr>
-</table>
-</td></tr>
-</table>`;
-
-// --- Variantes Mes Meilleures Formations CPF (source: 'mmfcpf') ---
-const TEMPLATE_PROSPECT_MMFCPF = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f4f3ef;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" style="padding:12px 16px 24px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:560px;max-width:560px;">
-<tr><td align="center" style="padding-bottom:24px;">
-<img src="https://mesmeilleuresformationscpf.com/assets/logo-512.png" alt="Mes Meilleures Formations CPF" width="48" height="48" style="display:block;">
-</td></tr>
-<tr><td>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:16px;overflow:hidden;">
-<tr><td style="padding:32px 36px 0;">
-<h1 style="font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;color:#1a1a1a;margin:0 0 6px;letter-spacing:-.3px;">Demande bien reçue ✓</h1>
-<p style="font-size:13px;color:#999;margin:0 0 24px;">Nous revenons vers vous très rapidement.</p>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-</td></tr>
-<tr><td style="padding:24px 36px;">
-<p style="margin:0 0 14px;line-height:1.7;font-size:14px;color:#444;">Bonjour <strong style="color:#1a1a1a;">{{PRENOM}} {{NOM}}</strong>,</p>
-<p style="margin:0 0 14px;line-height:1.7;font-size:14px;color:#444;">Merci pour votre intérêt pour la formation <strong style="color:#1B4F9C;">{{FORMATION}}</strong>. Votre demande a bien été enregistrée.</p>
-<p style="margin:0 0 18px;line-height:1.7;font-size:14px;color:#444;">Un conseiller pédagogique vous <strong style="color:#1a1a1a;">recontactera sous 24h</strong> pour :</p>
-</td></tr>
-<tr><td style="padding:0 36px 4px;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-<tr><td style="padding:16px 0;border-bottom:1px solid #f0f0ee;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;padding-right:16px;" width="40"><div style="width:36px;height:36px;border-radius:50%;background:#f4f3ef;text-align:center;line-height:36px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#1B4F9C;">1</div></td>
-<td style="vertical-align:middle;"><p style="margin:0;font-size:14px;font-weight:600;color:#1a1a1a;">Échange sur vos objectifs</p><p style="margin:3px 0 0;font-size:12px;color:#999;line-height:1.5;">On fait le point sur votre niveau et vos besoins.</p></td>
-</tr></table>
-</td></tr>
-<tr><td style="padding:16px 0;border-bottom:1px solid #f0f0ee;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;padding-right:16px;" width="40"><div style="width:36px;height:36px;border-radius:50%;background:#f4f3ef;text-align:center;line-height:36px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#1B4F9C;">2</div></td>
-<td style="vertical-align:middle;"><p style="margin:0;font-size:14px;font-weight:600;color:#1a1a1a;">Programme personnalisé</p><p style="margin:3px 0 0;font-size:12px;color:#999;line-height:1.5;">On vous envoie le programme détaillé et le devis.</p></td>
-</tr></table>
-</td></tr>
-<tr><td style="padding:16px 0;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;padding-right:16px;" width="40"><div style="width:36px;height:36px;border-radius:50%;background:#f4f3ef;text-align:center;line-height:36px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#1B4F9C;">3</div></td>
-<td style="vertical-align:middle;"><p style="margin:0;font-size:14px;font-weight:600;color:#1a1a1a;">Aide au financement</p><p style="margin:3px 0 0;font-size:12px;color:#999;line-height:1.5;">CPF, OPCO, France Travail — on identifie la meilleure option.</p></td>
-</tr></table>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding:24px 36px 28px;">
-<div style="text-align:center;">
-<a href="https://mesmeilleuresformationscpf.com/#formations" style="display:inline-block;padding:14px 36px;background:#1B4F9C;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:100px;">Voir nos formations</a>
-</div>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:16px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:14px;overflow:hidden;">
-<tr><td style="padding:22px 28px;">
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:top;padding-right:16px;"><img src="https://mesmeilleuresformationscpf.com/assets/logo-512.png" alt="MMFCPF" width="40" height="40" style="display:block;"></td>
-<td style="vertical-align:top;">
-<p style="margin:0;font-size:15px;font-weight:700;color:#1a1a1a;">Mes Meilleures Formations CPF</p>
-<p style="margin:3px 0 0;font-size:10px;color:#1B4F9C;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;">Organisme certifié Qualiopi</p>
-</td></tr></table>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:14px 0 0 56px;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:9px 0 0 56px;"><tr>
-<td style="padding-right:7px;"><img src="https://mesmeilleuresformationscpf.com/assets/logo-512.png" alt="" width="15" height="15" style="display:inline-block;vertical-align:middle;"></td>
-<td style="font-size:12px;"><a href="https://mesmeilleuresformationscpf.com" style="color:#1a1a1a;text-decoration:none;font-weight:600;">mesmeilleuresformationscpf.com</a></td>
-</tr></table>
-<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:14px 0 0 56px;"><tr>
-<td style="padding-right:5px;"><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#EAF1FB;font-size:9px;color:#0E2A5C;font-weight:700;letter-spacing:.4px;">QUALIOPI</div></td>
-<td style="padding-right:5px;"><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#EEF2FF;font-size:9px;color:#4F46E5;font-weight:700;letter-spacing:.4px;">CPF</div></td>
-<td style="padding-right:5px;"><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#FFF7ED;font-size:9px;color:#EA580C;font-weight:700;letter-spacing:.4px;">OPCO</div></td>
-<td><div style="display:inline-block;padding:3px 9px;border-radius:5px;background:#F0F4FF;font-size:9px;color:#3B82F6;font-weight:700;letter-spacing:.4px;">FRANCE TRAVAIL</div></td>
-</tr></table>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:12px;text-align:center;">
-<p style="font-size:9px;color:#bbb;letter-spacing:.2px;">Un service de Switching Formation · SIRET 910 375 716 00016 · NDA 11 94 11189 94</p>
-</td></tr>
-</table>
-</td></tr>
-</table>`;
-
-const TEMPLATE_ADMIN_MMFCPF = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f4f3ef;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" style="padding:12px 16px 24px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:560px;max-width:560px;">
-<tr><td align="center" style="padding-bottom:24px;">
-<img src="https://mesmeilleuresformationscpf.com/assets/logo-512.png" alt="MMFCPF" width="40" height="40" style="display:block;">
-</td></tr>
-<tr><td>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:16px;overflow:hidden;">
-<tr><td>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;background:#0E1A2B;border-radius:12px;overflow:hidden;margin:0;">
-<tr><td style="padding:20px 28px;">
-<p style="margin:0;font-size:18px;font-weight:700;color:#fff;">Nouvelle demande</p>
-<p style="margin:4px 0 0;font-size:12px;color:#9EC5FF;">Formulaire du site &middot; {{DATE}}</p>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:12px 0 0;"><tr><td width="33%" style="height:3px;background:#1B4F9C;font-size:1px;line-height:3px;">&nbsp;</td><td width="34%" style="height:3px;background:#ffffff;font-size:1px;line-height:3px;">&nbsp;</td><td width="33%" style="height:3px;background:#E1000F;font-size:1px;line-height:3px;">&nbsp;</td></tr></table></td></tr>
-</table>
-</td></tr>
-<tr><td style="padding:26px 28px 0;">
-<p style="margin:0 0 18px;font-size:23px;font-weight:700;color:#0E1A2B;letter-spacing:-.2px;">{{PRENOM}} {{NOM}}</p>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-<tr>
-<td width="50%" style="padding:0 8px 0 0;vertical-align:top;">
-<a href="tel:{{TEL}}" style="display:block;padding:13px 16px;background:#1B4F9C;border-radius:10px;color:#fff;text-decoration:none;text-align:center;font-size:14px;font-weight:700;">{{TEL}}</a>
-</td>
-<td width="50%" style="padding:0 0 0 8px;vertical-align:top;">
-<a href="mailto:{{EMAIL}}" style="display:block;padding:13px 16px;background:#F1F5FB;border-radius:10px;color:#1B4F9C;text-decoration:none;text-align:center;font-size:13px;font-weight:700;">{{EMAIL}}</a>
-</td>
-</tr>
-</table>
-</td></tr>
-<tr><td style="padding:26px 28px 6px;">
-<p style="margin:0 0 4px;font-size:9px;font-weight:700;color:#A9B4C4;text-transform:uppercase;letter-spacing:1.2px;">Sa demande</p>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-<tr>
-<td style="font-size:12px;color:#8A97A8;padding:10px 0;width:150px;vertical-align:top;border-bottom:1px solid #F0F3F7;">Formation souhaitée</td>
-<td style="font-size:14px;color:#0E1A2B;font-weight:700;padding:10px 0;border-bottom:1px solid #F0F3F7;">{{FORMATION}}</td>
-</tr>
-<tr>
-<td style="font-size:12px;color:#8A97A8;padding:10px 0;vertical-align:top;border-bottom:1px solid #F0F3F7;">Situation actuelle</td>
-<td style="font-size:14px;color:#0E1A2B;font-weight:600;padding:10px 0;border-bottom:1px solid #F0F3F7;">{{STATUT}}</td>
-</tr>
-<tr>
-<td style="font-size:12px;color:#8A97A8;padding:10px 0;vertical-align:top;">Temps travaillé depuis 2015</td>
-<td style="font-size:14px;color:#0E1A2B;font-weight:600;padding:10px 0;">{{ANCIENNETE}}</td>
-</tr>
-</table>
-</td></tr>
-{{MESSAGE_SECTION}}
-<tr><td style="padding:22px 28px 26px;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;background:#F1F5FB;border-radius:10px;">
-<tr><td style="padding:12px 16px;font-size:12px;color:#5C6B7F;line-height:1.6;">Éligible au <strong style="color:#1B4F9C;">CPF</strong> &middot; demande à traiter depuis le CRM.</td></tr>
-</table>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:12px;text-align:center;">
-<p style="font-size:9px;color:#bbb;letter-spacing:.2px;">SIRET 910 375 716 00016 &middot; NDA 11 94 11189 94</p>
-</td></tr>
-</table>
-</td></tr>
-</table>`;
-
-
-const TEMPLATE_CHAT_NOTIFY = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f4f3ef;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" style="padding:12px 16px 24px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:560px;max-width:560px;">
-<tr><td align="center" style="padding-bottom:24px;">
-<img src="https://web-production-0c02.up.railway.app/static/fav-sf-web.png" alt="SF" width="40" height="40" style="border-radius:10px;display:block;">
-</td></tr>
-<tr><td>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff;border-radius:16px;overflow:hidden;">
-<tr><td>
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;background:linear-gradient(135deg,#0F172A,#1E293B);border-radius:12px;overflow:hidden;margin:0;">
-<tr><td style="padding:20px 28px;">
-<p style="margin:0;font-size:18px;font-weight:700;color:#fff;">💬 Nouvelle conversation</p>
-<p style="margin:4px 0 0;font-size:12px;color:#94A3B8;">Visiteur #{{CONV_ID}} — {{DATE}}</p>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding:24px 28px 0;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Page</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{PAGE}}</td>
-</tr>
-<tr>
-<td style="font-size:11px;color:#bbb;padding:6px 0;width:100px;vertical-align:top;">Heure</td>
-<td style="font-size:14px;color:#1a1a1a;font-weight:600;padding:6px 0;">{{DATE}}</td>
-</tr>
-</table>
-</td></tr>
-<tr><td style="padding:16px 28px 8px;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="height:1px;background:#eee;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
-<p style="margin:14px 0 8px;font-size:9px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:1.2px;">Conversation</p>
-</td></tr>
-<tr><td style="padding:0 28px;">
-{{TRANSCRIPT}}
-</td></tr>
-<tr><td style="padding:20px 28px 28px;text-align:center;">
-<a href="https://www.switching-formation.fr/admin" style="display:inline-block;padding:12px 32px;background:#10ABAF;color:#fff;text-decoration:none;font-weight:700;font-size:13px;border-radius:100px;">Consulter la conversation →</a>
-</td></tr>
-</table>
-</td></tr>
-<tr><td style="padding-top:12px;text-align:center;">
-<p style="font-size:9px;color:#bbb;letter-spacing:.2px;">SIRET 910 375 716 00016 · NDA 11 94 11189 94</p>
-</td></tr>
-</table>
-</td></tr>
-</table>`;
 
 // ─── DATABASE SETUP ───
 
@@ -1051,45 +598,10 @@ function requireAdmin(req, res, next) {
 
 // ─── CHAT NOTIFICATION HELPERS ───
 
-function buildTranscriptHtml(messages) {
-  let html = '';
-  messages.forEach(function(m) {
-    const isUser = m.role === 'user';
-    const label = isUser ? 'Visiteur' : 'Assistant';
-    const bgColor = isUser ? '#EFF6FF' : '#F1F5F9';
-    const labelColor = isUser ? '#3B82F6' : '#10ABAF';
-    // Strip markers from bot messages
-    let content = m.content || '';
-    content = content.replace(/\[BUTTONS?\s*:\s*[^\]]*\]/gi, '').replace(/\[SUBMIT:\s*[^\]]*\]/gi, '').trim();
-    if (!content) return;
-    html += '<div style="margin-bottom:10px;padding:10px 14px;background:' + bgColor + ';border-radius:10px;">';
-    html += '<p style="margin:0 0 3px;font-size:10px;font-weight:700;color:' + labelColor + ';text-transform:uppercase;letter-spacing:.5px;">' + label + '</p>';
-    html += '<p style="margin:0;font-size:13px;color:#1a1a1a;line-height:1.5;">' + content.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</p>';
-    html += '</div>';
-  });
-  return html || '<p style="font-size:13px;color:#999;">Aucun message.</p>';
-}
-
-function buildChatNotifyEmail(convId, page, dateFR, messages) {
-  let html = TEMPLATE_CHAT_NOTIFY;
-  html = html.split('{{CONV_ID}}').join(String(convId));
-  const pi = pageInfo(page);
-  html = html.split('{{PAGE}}').join(pi ? linkifySite(escapeHtml(pageLine(page))) : escapeHtml(page || 'Non précisée'));
-  html = html.split('{{DATE}}').join(dateFR);
-  html = html.split('{{TRANSCRIPT}}').join(buildTranscriptHtml(messages));
-  return html;
-}
-
 async function sendChatNotification(convId, page, messages) {
   if (!gmailReady) return;
-  const dateFR = formatDateFR();
-  const subject = '💬 Nouvelle conversation — Visiteur #' + convId;
   try {
-    const result = await gmailSend(
-      NOTIFY_EMAIL,
-      subject,
-      buildChatNotifyEmail(convId, page, dateFR, messages)
-    );
+    const result = await gmailSend(NOTIFY_EMAIL, mails.objetConversation(convId), mails.mailConversation(convId, dateLongue(), pageDe({ page }), messages));
     console.log('  ✓ Chat notification email sent:', result.id);
   } catch (err) {
     console.error('  ✗ Chat notification email FAILED:', err.message);
@@ -1113,7 +625,7 @@ const SUBMISSION_LIMITS = {
   prenom: 80, nom: 80, email: 200, indicatif: 8, tel: 40,
   ville: 120, entreprise: 160, modalite: 80, anciennete: 80, message: 4000,
   // Page Entreprises (formation-entreprise.html)
-  demande: 40, fonction: 80, besoin: 300, effectif: 40, taille: 40, organisation: 40, rappel: 80
+  page: 140, demande: 40, fonction: 80, besoin: 300, effectif: 40, taille: 40, organisation: 40, rappel: 80
 };
 
 // Callback slot written by the page ("lundi 4 janvier, entre 10 h et 11 h"); anything else is dropped.
@@ -1236,7 +748,7 @@ app.post('/api/submit', allowMmfcpfOrigin, (req, res) => {
      prenom || null, nom || null, email || null, indicatif || null, tel || null, message || null]
   );
   saveDB();
-  sendEmails(pro ? recu : { source, secteur, statut, financement, prenom, nom, email, indicatif, tel, message, ville, entreprise, modalite, anciennete })
+  sendEmails(pro ? recu : { source, secteur, statut, financement, prenom, nom, email, indicatif, tel, message, ville, entreprise, modalite, anciennete, page: recu.page })
     .then(() => console.log('Emails sent for:', prenom, nom))
     .catch(err => console.error('Email sending failed:', err.message));
   res.json({ ok: true });
@@ -1293,8 +805,7 @@ app.get('/api/export', requireAdmin, (req, res) => {
 
 // ─── CHATBOT WATCH: a mail when the assistant stops answering (Samuel, 30/12/2026) ───
 // From 21 to 30/12/2026 every answer was refused and nobody knew. Only on the real site, never in tests.
-const mailVeille = require('./mail-veille.cjs');
-const ecrireVeille = (genre, x) => gmailSend(NOTIFY_EMAIL, mailVeille.objet(genre), mailVeille.corps(genre, { ...x, depuis: x.depuis && formatDateFR(new Date(x.depuis)) }));
+const ecrireVeille = (genre, x) => gmailSend(NOTIFY_EMAIL, mails.objetAlerte(genre), mails.mailAlerte(genre, { ...x, depuis: x.depuis && dateLongue(new Date(x.depuis)) }));
 const veille = ORIGIN_TOKEN && gmailReady && claudeCode.configured() ? garde.creerVeille({
   essayer: () => claudeCode.complete([{ role: 'user', content: 'Réponds seulement : OK' }], 'Contrôle automatique du site. Réponds seulement OK.'),
   prevenir: async (genre, x) => { console.warn('Assistant watch:', genre, x.raison || ''); await ecrireVeille(genre, x); },
@@ -1430,6 +941,7 @@ app.post('/api/chat', async (req, res) => {
         // they get the same clamping/validation as the plain form.
         const data = clampSubmission(JSON.parse(submitMatch[1]));
         data.source = 'chatbot';
+        data.page = contextPage;
         data.message = [data.message, contextPage ? 'Page consultée : ' + pageLine(contextPage) : null].filter(Boolean).join('\n').slice(0, 4000);
         if (data.email && !isPlausibleEmail(data.email)) delete data.email;
         // Same bot filter as the plain form: the visitor still sees the normal

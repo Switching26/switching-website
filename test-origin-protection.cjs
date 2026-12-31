@@ -21,7 +21,7 @@ async function main() {
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /SITE_ORIGIN_TOKEN/);
   }
-  for (const name of ['server.js', 'static-delivery.cjs', 'audience.cjs', 'visites.cjs', 'mail-entreprise.cjs', 'assistant-garde.cjs', 'mail-veille.cjs', 'index.html', 'admin.html']) {
+  for (const name of ['server.js', 'static-delivery.cjs', 'audience.cjs', 'visites.cjs', 'mails-demandes.cjs', 'assistant-garde.cjs', 'index.html', 'admin.html']) {
     fs.copyFileSync(path.join(__dirname, name), path.join(scratch, name));
   }
   // Local synthetic conversations exercise the route without calling AI or mail.

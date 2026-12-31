@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const g = require('./assistant-garde.cjs'), mail = require('./mail-veille.cjs');
+const g = require('./assistant-garde.cjs'), mail = require('./mails-demandes.cjs');
 
 test('usage plafonné par minute, par jour et par bloc IPv6', () => {
   let t = 0; const l = g.creerLimites({ ipMinute: 2, minute: 5, ipJour: 3, jour: 6 }, () => t);
@@ -44,5 +44,5 @@ test('un mail qui ne part pas est retenté', async () => {
   const b = banc(['gmail']); b.v.demarrer(); await b.avancer(); await b.avancer(); assert.equal(b.v.etat().prevenu, false); assert.equal(b.mails.length, 0);
 });
 test('les mails neutralisent ce qu’on leur donne', () => {
-  for (const x of ['panne', 'revenu', 'plafond']) { const h = mail.corps(x, { depuis: '30/12/2026 à 09h13', visiteurs: 2, limite: 300, raison: '<script>x</script>' }); assert.ok(!h.includes('<script>') && !/undefined|null/.test(h) && mail.objet(x).startsWith('Assistant du site')); }
+  for (const x of ['panne', 'revenu', 'plafond']) { const h = mail.mailAlerte(x, { depuis: '30/12/2026 à 09h13', visiteurs: 2, limite: 300, raison: '<script>x</script>' }); assert.ok(!h.includes('<script>') && !/undefined|null/.test(h) && mail.objetAlerte(x).startsWith('Assistant du site')); }
 });

@@ -31,9 +31,9 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 | `sf-blog.css` | blog, articles, pages légales, page introuvable |
 | `sf-form.js` | formulaire en cinq étapes |
 | `sf-entreprise.*` | page Entreprises : lieux, scène des équipes, demande de devis ou d'appel avec choix du jour et de l'heure |
-| `mail-entreprise.cjs` | les deux mails de la page Entreprises (celui de Samuel, celui du client) ; jamais servi au public |
+| `mails-demandes.cjs`, `images/mails/` | TOUS les mails du site, un seul modèle (validé par Samuel le 31/12/2026) : ce que reçoit Samuel (devis, accueil, entreprise, assistant, Mes Meilleures Formations CPF, conversation, alerte) et la confirmation du client. Chez Samuel, une case vide affiche « Non renseigné » ; chez le client, jamais, et le conseil suit SON financement (Mon Compte Formation seulement s'il a choisi CPF). Ne pas changer les objets : Iris, Friday et le relevé du soir les lisent. Essai : `node test-mails-demandes.cjs` |
 | `chatbot.js` | l'assistant « Une question ? » : style, structure et logique ; chargé par `sf.js` au premier toucher, augmenter son `?v=` dans `sf.js` à chaque retouche |
-| `assistant-garde.cjs`, `mail-veille.cjs` | garde-fous de l'assistant (messages plafonnés par minute et par jour, conversation réservée à son visiteur) et veille : une question toutes les heures, mail à contact@ quand il ne répond plus. L'abonnement Claude de Samuel est derrière : ne jamais retirer ces limites |
+| `assistant-garde.cjs` | garde-fous de l'assistant (messages plafonnés par minute et par jour, conversation réservée à son visiteur) et veille : une question toutes les heures, mail à contact@ quand il ne répond plus. L'abonnement Claude de Samuel est derrière : ne jamais retirer ces limites |
 | `sf-formations.json` | liste lue par la recherche |
 | `compteur.js`, `visites.cjs` | compteur de visites, appelé par `sf.js` (détail : `AUDIENCE.md`) |
 
