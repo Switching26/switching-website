@@ -14,7 +14,7 @@
 .ph{border-radius:clamp(28px,3vw,40px);overflow:hidden;aspect-ratio:3/2;background:#e9e4dd}.ph img{width:100%;height:100%;object-fit:cover}
 /* rangée qui suit la lecture */
 /* capsule fine : un voile blanc léger, et les choix qui se fondent au bord au lieu d'être coupés net */
-.cap{pointer-events:auto;max-width:100%;border-radius:24px;background:rgba(255,255,255,.93);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 8px 22px -14px rgba(0,0,0,.3)}.cap .ctb{display:flex;background:none;box-shadow:none;border-radius:24px;padding:3px}.cap .gl{background:#e7e7ec;box-shadow:none}
+.cap{pointer-events:auto;max-width:100%;border-radius:24px;background:var(--vc);-webkit-backdrop-filter:var(--vf);backdrop-filter:var(--vf);box-shadow:var(--vo)}.cap .ctb :is(a,button){color:var(--ink)}.cap .ctb{display:flex;background:none;box-shadow:none;border-radius:24px;padding:3px}.cap .gl{background:#e7e7ec;box-shadow:none}
 .cap .og{mask:linear-gradient(90deg,transparent 2px,#000 40px)}.cap .od{mask:linear-gradient(270deg,transparent 2px,#000 46px)}.cap .og.od{mask:linear-gradient(90deg,transparent 2px,#000 40px,#000 calc(100% - 46px),transparent calc(100% - 2px))}
 .cor{position:relative}.fzr{position:sticky;z-index:30;top:56px;height:0;display:flex;justify-content:center;padding:0 12px;pointer-events:none}.fzr .cap{align-self:flex-start;margin-top:16px}.fzr .ctb a{min-height:36px;padding:0 13px;font-size:15px;white-space:nowrap}
 .cor>.sec:nth-child(2){padding-top:clamp(98px,11vw,150px)}html:has(.fzr){scroll-padding-top:82px}

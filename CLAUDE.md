@@ -11,7 +11,8 @@ Inspiration Apple, épurée. La page respire, une idée à la fois, de vraies sc
 - Fond blanc, blocs gris très clair et très ronds, texte presque noir. Titres à deux tons : noir, puis gris dans un `<span>`.
 - Une seule police, Inter, fournie par le site (`/assets/inter.woff2`). Aucune police ni bibliothèque chargée d'ailleurs.
 - Turquoise réservé aux boutons et aux liens. Chaque domaine a son icône et ses deux couleurs, rien de plus.
-- Barre du haut : une capsule en verre. Menu ouvert sur un panneau blanc plein.
+- **Un seul verre partout** (validé par Samuel le 31/12/2026) : barre du haut, onglets des formations et du catalogue, « Devis », « Appeler » et « Une question ? ». Il se règle dans `sf.css` (`--vc` teinte, `--vf` flou, `--vo` reflets et ombre) et reste le même à l'arrêt et en défilant : jamais une barre qui redevient blanche. Menu ouvert sur un panneau blanc plein, posé par-dessus le verre, qui ne disparaît jamais.
+- « Devis » et « Appeler », en bas à gauche de toutes les pages (`.sfg`, fabriqués par `sf.js`) : deux gouttes de verre à dessins noirs, toujours les deux, qui se rejoignent au défilement et se séparent à l'arrêt. Rien à ajouter dans une nouvelle page.
 - Photos et vidéos : des gens beaux et naturels, dans une belle lumière, jamais un rendu « IA ». Personnes variées (noires, asiatiques, européennes ; femmes et hommes), **aucun signe religieux visible** (Samuel, 30/12/2026).
 
 **À ne pas remettre** (refusé par Samuel) : mots en dégradé, petits titres en capitales au-dessus des titres, numéros 01-07, points et carrés de couleur, pastilles et badges flottants, grain ou halos en fond, cartes en éventail, illustrations 3D, barre verticale colorée à gauche, émojis, grands vides entre deux blocs.
@@ -49,7 +50,7 @@ Les pages HTML font foi : on les modifie directement. Une règle commune va dans
 
 ## Fluidité
 
-Mesurée sur un vrai téléphone, 60 images par seconde. Aucun filtre SVG, aucun flou de toute la page, flou limité à la capsule du haut. Animer seulement `transform`, `opacity` et `clip-path`, jamais une `<video>` elle-même (animer son cadre). Respecter `prefers-reduced-motion`.
+Mesurée sur un vrai téléphone, 60 images par seconde. Aucun filtre SVG, aucun flou de toute la page, flou limité aux petites pièces en verre (`--vf`). Animer seulement `transform`, `opacity` et `clip-path`, jamais une `<video>` elle-même (animer son cadre). Respecter `prefers-reduced-motion`.
 
 ## Vidéos et images
 

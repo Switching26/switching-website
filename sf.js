@@ -39,6 +39,52 @@ q('.vid video[data-auto]').forEach(function(v){var b=(v.closest('.vs')||v.parent
  function vi(){if(!b)return;b.firstElementChild.innerHTML=v.paused?L:P;b.setAttribute('aria-label',v.paused?'Lire la vidéo':'Mettre la vidéo en pause')}
  if(b)b.onclick=function(){stop=!v.paused;v.paused?v.play():v.pause()};v.addEventListener('play',vi);v.addEventListener('pause',vi);vi();
  new IntersectionObserver(function(e){if(e[0].isIntersecting){if(!stop&&!ouvert)v.play().catch(function(){})}else v.pause()},{threshold:.15}).observe(v)});
+/* Devis et Appeler, en bas à gauche : deux gouttes de verre, qui se rejoignent pendant le défilement et se séparent à l'arrêt. Icônes : Framework7 Icons (MIT) */
+(function(){var page=location.pathname.replace(/\.html$/,'').replace(/\/(index)?$/,''),devis=page!=='/inscription',pc=matchMedia('(hover:hover) and (min-width:1000px)').matches,g=D.createElement('nav'),S={},but={},V={},raf=0,avant=0,etat='';
+var ic=function(p){return'<b><svg viewBox="0 0 56 56" aria-hidden="true"><path d="'+p+'"/></svg></b>'},G='<g transform="translate(30 70)">';
+g.className='sfg';g.setAttribute('aria-label','Devis et appel');
+g.innerHTML='<div class="sfg-o"><svg aria-hidden="true">'+G+'<path/></g></svg></div><div class="sfg-v"></div><div><svg aria-hidden="true"><defs><linearGradient id="sfg-g" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0.7"/><stop offset="1" stop-color="#f3f6fb" stop-opacity="0.5"/></linearGradient></defs>'+G+'<path fill="url(#sfg-g)"/><path class="sfg-l"/></g></svg></div>'
++(devis?'<a class="sfg-d" href="'+(page==='/formation-entreprise'?'#projet':'/inscription.html')+'" aria-label="Demander un devis">'+ic('M15.555 53.125h24.89c4.852 0 7.266-2.461 7.266-7.336V24.508H30.742c-3 0-4.406-1.43-4.406-4.43V2.875H15.555c-4.828 0-7.266 2.484-7.266 7.36v35.554c0 4.898 2.438 7.336 7.266 7.336m15.258-31.828h16.64c-.164-.961-.844-1.899-1.945-3.047L32.57 5.102c-1.078-1.125-2.062-1.805-3.047-1.97v16.9c0 .843.446 1.265 1.29 1.265m-11.836 13.36c-.961 0-1.641-.68-1.641-1.594c0-.915.68-1.594 1.64-1.594h18.07c.938 0 1.665.68 1.665 1.593c0 .915-.727 1.594-1.664 1.594Zm0 8.929c-.961 0-1.641-.68-1.641-1.594s.68-1.594 1.64-1.594h18.07c.938 0 1.665.68 1.665 1.594s-.727 1.594-1.664 1.594Z')+'<span>Devis</span></a>':'')
++'<a class="sfg-t" href="tel:+33695185057" aria-label="Appeler le 06 95 18 50 57">'+ic('M18.156 37.762c6.774 6.773 15.024 12 21.75 12c3.024 0 5.672-1.055 7.805-3.399c1.242-1.383 2.016-3 2.016-4.593c0-1.172-.446-2.297-1.57-3.094l-7.173-5.11c-1.101-.75-2.015-1.125-2.859-1.125c-1.078 0-2.016.61-3.094 1.664l-1.664 1.641a1.26 1.26 0 0 1-.89.375c-.375 0-.704-.14-.961-.258c-1.43-.773-3.914-2.906-6.235-5.203c-2.297-2.297-4.43-4.781-5.18-6.234a2 2 0 0 1-.257-.938c0-.304.093-.61.351-.867l1.64-1.71c1.056-1.079 1.665-2.017 1.665-3.095c0-.843-.375-1.757-1.148-2.859l-5.04-7.102c-.82-1.125-1.968-1.617-3.234-1.617c-1.547 0-3.164.703-4.523 2.04c-2.274 2.18-3.282 4.874-3.282 7.85c0 6.727 5.133 14.884 11.883 21.634')+(pc?'<span>06 95 18 50 57</span>':'')+'</a>';
+var tr=q('path',g).filter(function(p){return !p.closest('a')}),ombre=q('.sfg-o',g)[0],verre=q('.sfg-v',g)[0],el={d:q('.sfg-d',g)[0],t:q('.sfg-t',g)[0]};
+function pt(x,y,a,r){return[x+r*Math.cos(a),y+r*Math.sin(a)]}function n(z){return Math.round(z*10)/10}
+/* un seul contour pour les deux gouttes reliées ; g = [bord gauche, centre y, largeur, rayon] ; vide si elles sont trop loin */
+  function lie(g1, g2) {
+    var r1 = g1[3], r2 = g2[3], w1 = Math.max(g1[2], 2 * r1), w2 = Math.max(g2[2], 2 * r2), x1 = g1[0] + w1 - r1, y1 = g1[1], x2 = g2[0] + r2, y2 = g2[1], bx = g2[0] + w2 - r2, ax = g1[0] + r1;
+    var dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), P = Math.PI;
+    if (d > (r1 + r2) * 1.13 || d <= Math.abs(r1 - r2) + .5 || r1 < 2 || r2 < 2) return '';
+    var u1 = 0, u2 = 0;
+    if (d < r1 + r2) { u1 = Math.acos((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d)); u2 = Math.acos((r2 * r2 + d * d - r1 * r1) / (2 * r2 * d)); }
+    var a = Math.atan2(dy, dx), m = Math.acos((r1 - r2) / d);
+    var A = a + (m + u1) / 2, B = a - (m + u1) / 2, C = a + P - u2 - (P - u2 - m) / 2, E = a - P + u2 + (P - u2 - m) / 2;
+    var p1 = pt(x1, y1, A, r1), p2 = pt(x1, y1, B, r1), p3 = pt(x2, y2, C, r2), p4 = pt(x2, y2, E, r2);
+    var h = Math.min(1.2, Math.hypot(p1[0] - p3[0], p1[1] - p3[1]) / (r1 + r2)) * Math.min(1, d * 2 / (r1 + r2));
+    var h1 = pt(p1[0], p1[1], A - P / 2, r1 * h), h3 = pt(p3[0], p3[1], C + P / 2, r2 * h), h4 = pt(p4[0], p4[1], E - P / 2, r2 * h), h2 = pt(p2[0], p2[1], B + P / 2, r1 * h);
+    function arc(R, x, y) { return 'A' + n(R) + ' ' + n(R) + ' 0 0 1 ' + n(x) + ' ' + n(y); }
+    return 'M' + p2.map(n) + 'C' + h2.map(n) + ' ' + h4.map(n) + ' ' + p4.map(n) + arc(r2, x2, y2 - r2) + 'L' + n(bx) + ' ' + n(y2 - r2) + arc(r2, bx, y2 + r2) + 'L' + n(x2) + ' ' + n(y2 + r2) + arc(r2, p3[0], p3[1])
+      + 'C' + h3.map(n) + ' ' + h1.map(n) + ' ' + p1.map(n) + arc(r1, x1, y1 + r1) + 'L' + n(ax) + ' ' + n(y1 + r1) + arc(r1, ax, y1 - r1) + 'L' + n(x1) + ' ' + n(y1 - r1) + arc(r1, p2[0], p2[1]) + 'Z';
+  }
+  function gelule(x, y, w, r) { if (r < .5) return ''; w = Math.max(w, 2 * r); return 'M' + n(x + r) + ' ' + n(y - r) + 'H' + n(x + w - r) + 'A' + n(r) + ' ' + n(r) + ' 0 0 1 ' + n(x + w - r) + ' ' + n(y + r) + 'H' + n(x + r) + 'A' + n(r) + ' ' + n(r) + ' 0 0 1 ' + n(x + r) + ' ' + n(y - r) + 'Z'; }
+/* r : rayon ; w : largeur ; x : bord gauche ; y : centre au-dessus du bas ; m, k : opacité des mots */
+function plan(e){var mot=devis&&innerWidth>=388?45:0,num=pc?124:0;
+ if(e==='nait')return{dx:0,dw:0,dr:0,dy:10,tx:26,tw:0,tr:0,ty:10,m:0,k:0};
+ if(e==='file')return{dx:0,dw:42,dr:devis?21:0,dy:26,tx:devis?31:0,tw:42,tr:21,ty:26,m:0,k:0};
+ return{dx:0,dw:52+mot,dr:devis?26:0,dy:26,tx:devis?60+mot:0,tw:52+num,tr:26,ty:26,m:mot?1:0,k:num?1:0}}
+function decale(d){return d.replace(/([MHLCA])([^MHLCAZ]*)/g,function(_,k,v){var z=v.trim().split(/[ ,]+/).map(Number),i;if(k==='H')z[0]+=30;else if(k==='A'){z[5]+=30;z[6]+=70}else for(i=0;i<z.length;i+=2){z[i]+=30;z[i+1]+=70}return k+z.map(n).join(' ')})}
+function pose(){var s=S,A=[s.dx,-s.dy,s.dw,s.dr],B=[s.tx,-s.ty,s.tw,s.tr],d=s.dr>.5&&s.tr>.5?lie(A,B):'',c;
+ if(!d)d=(s.dr>.5?gelule.apply(0,A):'')+(s.tr>.5?gelule.apply(0,B):'');
+ tr.forEach(function(p){p.setAttribute('d',d)});c=decale(d);verre.style.clipPath=d?"path('"+c+"')":'inset(50%)';ombre.style.clipPath="path(evenodd,'M0 0H400V110H0Z"+c+"')";
+ [[el.d,A,s.m],[el.t,B,s.k]].forEach(function(o){var a=o[0],r=o[1][3],w=Math.max(o[1][2],2*r),k=Math.max(0,r-5.5)/20;if(!a)return;a.style.transform='translate('+n(o[1][0]+r-20*k)+'px,'+n(o[1][1]+20*k)+'px) scale('+Math.round(k*1000)/1000+')';a.style.width=n(Math.max(40,(w-2*r)/(k||1)+40))+'px';if(a.children[1])a.children[1].style.opacity=Math.max(0,Math.min(1,o[2]*1.6-.6))})}
+function pas(t){var dt=Math.max(.004,Math.min(.032,(t-avant)/1000||.016)),b=false,c,i,f,a;avant=t;
+ for(i=0;i<2;i++)for(c in but){f=c==='m'||c==='k';a=(but[c]-S[c])*(f?210:330)-V[c]*(f?28:23);V[c]+=a*dt/2;S[c]+=V[c]*dt/2}
+ for(c in but)if(Math.abs(but[c]-S[c])>.05||Math.abs(V[c])>.6)b=true;else{S[c]=but[c];V[c]=0}
+ pose();raf=b?requestAnimationFrame(pas):0}
+function va(e,sec){etat=e;but=plan(e);sec=sec||calme;for(var c in but)if(!(c in S)||sec){S[c]=but[c];V[c]=0}if(sec){cancelAnimationFrame(raf);raf=0;pose()}else if(!raf){avant=performance.now();raf=requestAnimationFrame(pas)}}
+/* accueil : rien tant que « Voir le film » est dessous */
+function montre(){var c=page===''&&scrollY<innerHeight*.4,e=c?'nait':H.classList.contains('defile')?'file':'repos';if(e!==etat)va(e);g.classList.toggle('nu',c)}
+if(el.d)el.d.onclick=function(e){var b=q('[data-devis]')[0];if(b){e.preventDefault();b.click()}};
+if(!pc){D.addEventListener('focusin',function(e){H.classList.toggle('sai',e.target.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=submit])'))});D.addEventListener('focusout',function(){H.classList.remove('sai')})}
+D.body.appendChild(g);va('nait',true);new MutationObserver(montre).observe(H,{attributes:true,attributeFilter:['class']});addEventListener('scroll',montre,{passive:true});addEventListener('resize',function(){va(etat,true)});setTimeout(montre,120);window.sfGouttes=va})();
 /* bulle de discussion : chargée au premier toucher ; elle se réduit pendant qu'on fait défiler et se rouvre à l'arrêt */
 // Clavier d'Android : Chrome 159 croit visible un champ que le clavier recouvre (barre de gestes, barre d'adresse). S'il finit trop près du clavier, on le remonte.
 var vv=window.visualViewport;if(vv&&/Android/.test(navigator.userAgent)){var tc,remonte=function(){clearTimeout(tc);tc=setTimeout(function(){var a=D.activeElement;if(!a||!/^(INPUT|TEXTAREA)$/.test(a.tagName)||/^(radio|checkbox|button|submit|range|file)$/.test(a.type)||a.closest('.sf-chat-panel')||innerHeight-vv.height*vv.scale<150)return;if(a.getBoundingClientRect().bottom-vv.offsetTop>vv.height-96)a.scrollIntoView({block:'center',behavior:calme?'auto':'smooth'})},500)};vv.addEventListener('resize',remonte);D.addEventListener('focusin',remonte)}

@@ -59,7 +59,6 @@
 [data-fond][data-heure] .he:not(.px) .vs,[data-fond][data-heure] .he.px .vt{margin-top:clamp(84px,9vh,120px)}
 [data-fond][data-heure=nuit] .he h1{color:#fff}[data-fond][data-heure=nuit] .he .su{color:rgba(255,255,255,.82)}[data-fond][data-heure=nuit] .he .ct .lk{color:#fff}
 [data-fond=paris][data-heure=matin]{--im:url(/images/refonte/fonds/paris-matin.webp)}[data-fond=paris][data-heure=jour]{--im:url(/images/refonte/fonds/paris-jour.webp)}[data-fond=paris][data-heure=soir]{--im:url(/images/refonte/fonds/paris-soir.webp)}[data-fond=paris][data-heure=nuit]{--im:url(/images/refonte/fonds/paris-nuit.webp)}[data-fond=neige][data-heure=matin]{--im:url(/images/refonte/fonds/neige-matin.webp)}[data-fond=neige][data-heure=jour]{--im:url(/images/refonte/fonds/neige-jour.webp)}[data-fond=neige][data-heure=soir]{--im:url(/images/refonte/fonds/neige-soir.webp)}[data-fond=neige][data-heure=nuit]{--im:url(/images/refonte/fonds/neige-nuit.webp)}
-[data-fond][data-heure=nuit]:not(.defile) .hd-v{background:rgba(255,255,255,.95)}
 @media(min-width:500px) and (max-width:767px){[data-fond] .fd i{background-position:70.5% 100%}}
 @media(max-width:767px){.he{--deb:72px}[data-fond][data-heure] .he:not(.px) .vs,[data-fond][data-heure] .he.px .vt{margin-top:156px}}
 /* ---- la grande scène du haut : la vidéo monte à sa taille, Paris reste derrière et zoome, puis la suite glisse par-dessus Paris. Mesures --p* posées par la page. Rien que des transformations, jamais sur la vidéo. ---- */
