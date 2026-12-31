@@ -170,3 +170,5 @@ button.oo::after,button.ch::after{content:"";position:absolute;right:13px;top:50
 @media(min-width:1000px){.be{grid-template-columns:repeat(12,minmax(0,1fr))}.bi.im.xl{grid-column:span 7;aspect-ratio:auto;min-height:420px}.bi.mv{grid-column:span 5;aspect-ratio:auto;min-height:420px}.bi.fa1{grid-column:span 4}.be.d2 .bi.fa1{grid-column:span 6}.be.d4 .bi.fa1{grid-column:span 3}.bi>img,.bi>video{position:absolute;inset:0}}
 @media(max-width:372px){.hd-f .bt{font-size:14.5px;padding:0 5px}.hd-f .tl{font-size:14.5px;padding-right:9px;gap:5px}.hd-f .tl i{width:34px;height:34px}}
 @media(min-width:1000px) and (max-width:1099px){.nv a{padding:0 11px;font-size:15px}}
+/* films Le centre et Financement, sur téléphone : le bouton du son se réduit à son logo, pour ne rien cacher du film */
+@media(max-width:900px){.vf-film .vf-snd span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.vf-film .vf-snd{width:44px;height:44px;padding:0;right:10px;bottom:10px;display:flex;align-items:center;justify-content:center;gap:0}}
